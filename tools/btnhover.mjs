@@ -75,10 +75,14 @@ const src = await probe(
 const tgt = await probe(
 	`https://www.smartappcoder.com/aerann/1aaa/?cb=${Date.now()}`,
 	() => {
+		// The button is whichever element carries the sweep, not the wrapper
+		// that happens to contain its text. A wrapper matches the same text
+		// test and is 100px wider, so probing it reports a button that never
+		// changes even when the button underneath works.
 		const el = [...document.querySelectorAll('.swiper-slide *')].find((e) => {
 			if (!/^Read More/i.test((e.textContent || '').trim())) return false;
-			const r = e.getBoundingClientRect();
-			return r.width > 20 && r.left >= 0 && r.right <= window.innerWidth;
+			const content = getComputedStyle(e, '::before').content;
+			return content && content !== 'none';
 		});
 		if (!el) return false;
 		el.setAttribute('data-probe', '1');

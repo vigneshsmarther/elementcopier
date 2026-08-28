@@ -695,27 +695,44 @@ function looksLikeButton(node) {
  * it, which is both wrong and much taller than the original.
  */
 function applyFlowDirection(base, settings) {
-	if (settings.flex_direction) return; // authored value already won
 	const display = String(base?.props?.display || '');
+	const inlineLevel = display.startsWith('inline');
 
-	if (display.includes('flex')) {
-		const dir = String(base.props['flex-direction'] || 'row');
-		settings.flex_direction = dir.startsWith('column') ? 'column' : 'row';
-		return;
+	if (!settings.flex_direction) {
+		if (display.includes('flex')) {
+			const dir = String(base.props['flex-direction'] || 'row');
+			settings.flex_direction = dir.startsWith('column') ? 'column' : 'row';
+		} else if (inlineLevel) {
+			// Inline and inline-block elements lay their children out
+			// horizontally.
+			settings.flex_direction = 'row';
+			settings.flex_align_items = 'center';
+		}
 	}
 
-	// Inline and inline-block elements lay their children out horizontally.
-	if (display.includes('inline')) {
-		settings.flex_direction = 'row';
-		settings.flex_align_items = 'center';
-		// An Elementor container fills its parent. An inline element was only
-		// as wide as its content, so a button ends up spanning the whole card.
-		settings.content_width = 'full';
-		settings.width = { unit: 'custom', size: '', sizes: [] };
-		settings._element_width = 'initial';
-		settings._element_custom_width = { unit: 'px', size: '', sizes: [] };
-		settings.flex_align_self = 'flex-start';
-	}
+	// Everything below describes an inline *box*, so it applies to inline-flex
+	// as much as to plain inline. Testing for 'flex' first sent every
+	// `inline-flex` button down the other path and skipped all of it.
+	if (!inlineLevel) return;
+
+	// An Elementor container fills its parent. An inline element was only as
+	// wide as its content, so a button ends up spanning the whole card.
+	settings.content_width = 'full';
+	settings.width = { unit: 'custom', size: '', sizes: [] };
+	settings._element_width = 'initial';
+	settings._element_custom_width = { unit: 'px', size: '', sizes: [] };
+
+	// An inline box is placed by the text alignment it inherits, which is how
+	// a centred button sits in the middle of a card. A container is a flex
+	// item instead, where text-align no longer positions it, so the alignment
+	// has to be carried across or every button snaps to the left.
+	// The key is `_flex_align_self`, not `flex_align_self`. The container's own
+	// flex group aligns its children; this one aligns the container inside its
+	// parent, and it belongs to the `_flex` group declared in container.php.
+	// The wrong key is stored without complaint and simply never rendered.
+	const align = String(base.props['text-align'] || '').trim();
+	settings._flex_align_self =
+		align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'flex-end' : 'flex-start';
 }
 
 function baseLayerOf(node) {
@@ -963,8 +980,21 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 
 	// rung 3
 	const leftover = [...authored].filter((p) => !handled.has(p) && !isNoise(p, props[p]));
+
+	// A container is block-level: it fills its parent. An inline-level source
+	// box shrinks to its content, and no rule declares that width because the
+	// display value already implied it. So a button written as `inline-flex`
+	// becomes a full-width bar the moment it is expressed as a container.
+	// `fit-content` restores the shrink without pinning the measured pixels,
+	// so the button still grows with its own text.
+	let emitProps = props;
+	if (!widgetType && INLINE_LEVEL.has(props.display) && !authored.has('width')) {
+		leftover.push('width');
+		emitProps = { ...props, width: 'fit-content' };
+	}
+
 	if (leftover.length) {
-		const text = rule(`.${cls}`, leftover, props, !widgetType);
+		const text = rule(`.${cls}`, leftover, emitProps, !widgetType);
 		push(cssRules, text);
 		report.css += countDeclarations(text);
 	}
@@ -1028,10 +1058,6 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	// A state layer holds only what its rule authored, so every declaration in
 	// it is a deliberate change. Filtering "noise" values here would discard
 	// `bottom: 0` — the endpoint of a slide-in whose resting value is -100%.
-	// A pseudo-element carries the start state of an effect: a sweep rests at
-	// `height: 0; opacity: 1` and grows while it fades. Those read as noise and
-	// as an initial value, so filtering them leaves a panel that never animates
-	// and simply covers what is beneath it.
 	// A pseudo-element that is actually drawn carries the start state of an
 	// effect: a sweep rests at `height: 0; opacity: 1` and grows while it fades.
 	// Those read as noise and as an initial value, so filtering them leaves a
@@ -1065,17 +1091,25 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	// element itself and the effect paints over the content instead of beside it.
 	const pseudo = layer.target === 'self' ? '' : layer.target;
 
+	// A state rule competes with the CSS Elementor generates from its own
+	// controls, which sits at one class plus one element and therefore ties.
+	// A tie resolves on load order, which nothing here controls, so a hover
+	// that changes a property a control also sets wins or loses at random.
+	// Repeating the class settles it: the authored state is the truth for
+	// that state, and no control describes it.
+	const self = layer.state === 'base' ? `.${cls}` : `.${cls}.${cls}`;
+
 	let selector;
 	if (layer.state === 'base') {
-		selector = `.${cls}${pseudo}`;
+		selector = `${self}${pseudo}`;
 	} else if (layer.trigger === 'self') {
-		selector = `.${cls}:${layer.state}${pseudo}`;
+		selector = `${self}:${layer.state}${pseudo}`;
 	} else if (layer.trigger) {
 		// the case every other converter drops
 		const triggerCls = `${CLASS_PREFIX}-${layer.trigger.replace('_', '')}`;
-		selector = `.${triggerCls}:${layer.state} .${cls}${pseudo}`;
+		selector = `.${triggerCls}:${layer.state} ${self}${pseudo}`;
 	} else {
-		selector = `.${cls}${pseudo}`;
+		selector = `${self}${pseudo}`;
 	}
 
 	// The height denylist guards a container's own box from being pinned to a
@@ -1139,6 +1173,9 @@ function elide(names, props) {
  * real design decision and gates `object-fit`.
  */
 const CONTAINER_SIZE_DENY = new Set(['height', 'block-size', 'min-height', 'max-height']);
+
+// Source displays that shrink to their content. A container does not.
+const INLINE_LEVEL = new Set(['inline', 'inline-flex', 'inline-block', 'inline-grid']);
 
 /**
  * Is this pseudo-element's content an icon-font glyph?

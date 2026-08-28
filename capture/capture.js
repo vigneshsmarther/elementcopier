@@ -12,6 +12,9 @@ const IR_VERSION = '1.0';
 
 const STATE_PSEUDOS = ['hover', 'focus-visible', 'focus', 'active'];
 const TARGET_PSEUDOS = ['::before', '::after', '::marker', '::placeholder'];
+// The same pseudo-elements in their older single-colon spelling. Both forms
+// mean the same element, so both normalise to the double-colon name.
+const LEGACY_PSEUDOS = [':before', ':after', ':marker'];
 
 // Properties that inherit and so must be baked onto the selection root, which
 // has been lifted away from the ancestors that supplied them.
@@ -31,21 +34,68 @@ let _scratch = null;
 /**
  * Expand any CSS text to longhand by letting the browser do it.
  * Correct by definition, and stays correct as CSS grows.
+ *
+ * One case the engine cannot expand: a shorthand holding a custom property,
+ * such as `border: 1px solid var(--theme-color)`. A var() is substituted at
+ * used-value time, long after parsing, so the parser cannot know how many
+ * values the shorthand has and leaves every longhand empty. The declaration
+ * then survives as a list of property names with no values, and the rule it
+ * came from does nothing.
+ *
+ * Passing the element the rule matched lets those be resolved against it:
+ * a custom property is looked up where it is actually inherited, which is the
+ * only place its value is defined.
  */
-function expandDeclarations(cssText) {
+function expandDeclarations(cssText, el) {
 	if (!_scratch) _scratch = document.createElement('div');
 	_scratch.style.cssText = '';
 	_scratch.style.cssText = cssText;
 
 	const out = {};
 	const important = [];
+	let blank = false;
 	for (const prop of _scratch.style) {
 		out[prop] = _scratch.style.getPropertyValue(prop);
+		if (out[prop] === '') blank = true;
 		if (_scratch.style.getPropertyPriority(prop) === 'important') {
 			important.push(prop);
 		}
 	}
+
+	// Retry only for the properties that came back empty, so every other
+	// declaration keeps its authored var() and stays themeable.
+	if (blank && el && cssText.indexOf('var(') !== -1) {
+		_scratch.style.cssText = '';
+		_scratch.style.cssText = substituteVars(cssText, el);
+		for (const prop of _scratch.style) {
+			if (out[prop] === '') out[prop] = _scratch.style.getPropertyValue(prop);
+		}
+	}
+
 	return { props: out, important };
+}
+
+/**
+ * Replace every var() in a declaration with the value it resolves to on this
+ * element. Nested and defaulted forms — var(--a, var(--b, red)) — resolve from
+ * the inside out, so the innermost reference is substituted first.
+ */
+function substituteVars(cssText, el) {
+	const cs = getComputedStyle(el);
+	let out = cssText;
+
+	for (let pass = 0; pass < 10; pass++) {
+		// Innermost var() only: one with no further var( inside it.
+		const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/g, (whole, name, fallback) => {
+			const value = cs.getPropertyValue(name).trim();
+			if (value) return value;
+			return fallback === undefined ? whole : fallback.trim();
+		});
+		if (next === out) break;
+		out = next;
+	}
+
+	return out;
 }
 
 /* ------------------------------------------------------------------ *
@@ -97,10 +147,22 @@ function compoundState(compound) {
 	return null;
 }
 
-/** Which pseudo-element a selector paints, if any. */
+/**
+ * Which pseudo-element a selector paints, if any.
+ *
+ * The single-colon form counts. It is the older spelling of the same thing,
+ * and themes still ship it everywhere. Reading only `::before` attributes a
+ * `.btn:before` rule to the button itself, so a sweep authored as a separate
+ * layer lands on the element as `width: 0` and the effect disappears.
+ */
 function selectorTarget(selector) {
 	for (const t of TARGET_PSEUDOS) {
 		if (selector.includes(t)) return t;
+	}
+	for (const t of LEGACY_PSEUDOS) {
+		// `:before` also matches inside `::before`, which the loop above
+		// already returned, so reaching here means the legacy spelling.
+		if (selector.includes(t)) return ':' + t;
 	}
 	return 'self';
 }
@@ -108,8 +170,7 @@ function selectorTarget(selector) {
 function stripTargets(sel) {
 	let out = sel;
 	for (const t of TARGET_PSEUDOS) out = out.split(t).join('');
-	// legacy single-colon form
-	for (const t of [':before', ':after', ':marker']) out = out.split(t).join('');
+	for (const t of LEGACY_PSEUDOS) out = out.split(t).join('');
 	return out || '*';
 }
 
@@ -462,7 +523,7 @@ export function capture(rootEl, options = {}) {
 				}
 				if (!hit) continue;
 
-				for (const prop of Object.keys(expandDeclarations(rule.cssText).props)) {
+				for (const prop of Object.keys(expandDeclarations(rule.cssText, el).props)) {
 					names.add(prop);
 				}
 			}
@@ -471,7 +532,7 @@ export function capture(rootEl, options = {}) {
 		// Inline style outranks every selector.
 		const inline = el.getAttribute('style');
 		if (inline) {
-			for (const prop of Object.keys(expandDeclarations(inline).props)) names.add(prop);
+			for (const prop of Object.keys(expandDeclarations(inline, el).props)) names.add(prop);
 		}
 
 		return [...names];
@@ -592,7 +653,7 @@ export function capture(rootEl, options = {}) {
 					}
 				}
 
-				const { props, important } = expandDeclarations(rule.cssText);
+				const { props, important } = expandDeclarations(rule.cssText, el);
 				if (!Object.keys(props).length) continue;
 
 				found.push({
