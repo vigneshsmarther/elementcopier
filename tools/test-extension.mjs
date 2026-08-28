@@ -124,6 +124,13 @@ if (state?.result) {
 		(w) => w.widgetType === 'html' && /Infrastructure as strategic/.test(w.settings?.html || '')
 	);
 	check('inline run kept as one widget', !!run);
+
+	// A breakpoint's values are measured by rendering at that width, which the
+	// extension does in an off-screen frame. Without it every conversion would
+	// carry desktop values onto a phone.
+	const notes = state.result.breakpointNotes;
+	check('breakpoints were measured', Array.isArray(notes) && notes.length >= 2,
+		notes ? notes.join(' | ') : 'no note');
 	check('its icon is drawn, not a font class', !!run && run.settings.html.includes('<svg'));
 	check('its line breaks survived', !!run && run.settings.html.includes('<br>'));
 }

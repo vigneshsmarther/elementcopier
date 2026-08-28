@@ -110,12 +110,19 @@ function settle(target, quiet = 1200, cap = 10000) {
 		target.scrollIntoView({ block: 'center', behavior: 'instant' });
 		await settle(target);
 
-		const [{ capture }, { emit }] = await Promise.all([
+		const [{ capture }, { emit }, breakpoints] = await Promise.all([
 			import(chrome.runtime.getURL('lib/capture.js')),
 			import(chrome.runtime.getURL('lib/emitter.mjs')),
+			import(chrome.runtime.getURL('lib/breakpoints.mjs')),
 		]);
 
-		const ir = capture(target);
+		const ir = capture(target, { selection: selector });
+
+		// A breakpoint's real values can only be read by rendering at that
+		// width. The browser cannot be resized from here, but a frame has a
+		// viewport of its own, so the page laid out at a phone's width can be
+		// read out of one.
+		await measureBreakpoints(ir, selector, breakpoints, requestId);
 
 		// Assets are still relative to the page they came from. An Elementor
 		// paste runs in the browser and never resolves them, so a converted
@@ -139,6 +146,7 @@ function settle(target, quiet = 1200, cap = 10000) {
 			clipboard,
 			stylesheet,
 			report,
+			breakpointNotes: ir.meta.breakpoint_notes || [],
 			summary: {
 				selector,
 				elements: countElements(clipboard.elements),
@@ -154,5 +162,75 @@ function settle(target, quiet = 1200, cap = 10000) {
 
 	function countElements(elements) {
 		return elements.reduce((n, el) => n + 1 + countElements(el.elements || []), 0);
+	}
+
+	/**
+	 * Render the page again in an off-screen frame at each narrower width, and
+	 * fold what differs into the conversion.
+	 *
+	 * A site may refuse to be framed. That costs the breakpoints, not the
+	 * conversion, so it is recorded and the rest carries on: a section that is
+	 * right at one width beats no section at all.
+	 */
+	async function measureBreakpoints(ir, sel, breakpoints, id) {
+		for (const bp of breakpoints.BREAKPOINTS) {
+			let frame;
+			try {
+				const narrow = await captureInFrame(bp.measureAt, sel, id, (f) => (frame = f));
+				if (narrow) breakpoints.mergeBreakpoint(ir, narrow, bp.appliesUpTo, bp.label);
+			} catch (error) {
+				ir.meta.breakpoint_notes = ir.meta.breakpoint_notes || [];
+				ir.meta.breakpoint_notes.push(`${bp.label}: not measured — ${error.message}`);
+			} finally {
+				if (frame) frame.remove();
+			}
+		}
+	}
+
+	function captureInFrame(width, sel, id, keep) {
+		return new Promise((resolve, reject) => {
+			const frame = document.createElement('iframe');
+			keep(frame);
+
+			// The request travels in the frame's name: an injected script runs
+			// in an isolated world and cannot be handed arguments, but
+			// `window.name` reads the same from either world.
+			frame.name = JSON.stringify({
+				kind: 'elementcopier-frame',
+				selector: sel,
+				requestId: id,
+				width,
+			});
+			frame.setAttribute('aria-hidden', 'true');
+			frame.style.cssText =
+				`position:fixed;left:-20000px;top:0;width:${width}px;height:900px;border:0;visibility:hidden`;
+
+			const done = (fn) => (value) => {
+				chrome.runtime.onMessage.removeListener(listener);
+				clearTimeout(timer);
+				fn(value);
+			};
+			const finish = done(resolve);
+			const fail = done(reject);
+
+			const listener = (message) => {
+				if (message.type !== 'frame-result' || message.requestId !== id || message.width !== width) return;
+				if (message.error) fail(new Error(message.error));
+				else finish(message.ir);
+			};
+			chrome.runtime.onMessage.addListener(listener);
+
+			const timer = setTimeout(() => fail(new Error('the page did not render in a frame')), 20000);
+
+			frame.addEventListener('load', () => {
+				// The frame is same-origin, but only the worker can inject into
+				// it: a script tag added here would face the page's own policy.
+				chrome.runtime.sendMessage({ type: 'capture-frames' });
+			});
+			frame.addEventListener('error', () => fail(new Error('the frame failed to load')));
+
+			frame.src = location.href;
+			document.body.appendChild(frame);
+		});
 	}
 })();

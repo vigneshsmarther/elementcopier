@@ -20,6 +20,7 @@ const modules = [
 	['capture/capture.js', 'capture.js'],
 	['emit/emitter.mjs', 'emitter.mjs'],
 	['emit/collapse.mjs', 'collapse.mjs'],
+	['capture/breakpoints.mjs', 'breakpoints.mjs'],
 ];
 
 const banner = '/* Copied by tools/build-extension.mjs. Edit the source, not this file. */\n';

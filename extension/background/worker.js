@@ -79,6 +79,25 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 		return;
 	}
 
+	// A narrow frame has loaded and needs the capture script. Only the worker
+	// can put it there: a script tag added by the page would face the page's
+	// own content policy, while an injected one is exempt.
+	if (message.type === 'capture-frames') {
+		chrome.scripting
+			.executeScript({
+				target: { tabId: sender.tab.id, allFrames: true },
+				files: ['content/frame-capture.js'],
+			})
+			.catch(() => {});
+		return;
+	}
+
+	if (message.type === 'frame-result') {
+		// Relayed to the top frame, which is waiting for it.
+		chrome.tabs.sendMessage(sender.tab.id, message, { frameId: 0 }).catch(() => {});
+		return;
+	}
+
 	if (message.type === 'convert-result') {
 		const resolve = pending.get(message.requestId);
 		if (resolve) {

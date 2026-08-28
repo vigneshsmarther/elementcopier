@@ -1,6 +1,7 @@
 /** Shared test rig: static server + capture in a real browser. */
 
 import { chromium } from 'playwright';
+import { BREAKPOINTS, mergeBreakpoint } from '../capture/breakpoints.mjs';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -193,11 +194,30 @@ async function captureSettled(page, selector, modulePath) {
 
 	await page.addScriptTag({ content: asClassicScript(modulePath) });
 
-	return page.evaluate((sel) => {
-		const el = document.querySelector(sel);
-		if (!el) throw new Error('selector matched nothing: ' + sel);
-		return window.__capture(el, { selection: sel });
-	}, selector);
+	const grab = () =>
+		page.evaluate((sel) => {
+			const el = document.querySelector(sel);
+			if (!el) throw new Error('selector matched nothing: ' + sel);
+			return window.__capture(el, { selection: sel });
+		}, selector);
+
+	const ir = await grab();
+
+	// Measure the narrower widths rather than reason about the source's media
+	// rules. A rule inside `@media` still loses to a plainer rule with higher
+	// specificity, so reading the rules alone gives values the page never
+	// shows. Rendering at the width and reading what came out cannot be wrong
+	// in that way.
+	const view = page.viewportSize();
+	for (const bp of BREAKPOINTS) {
+		await page.setViewportSize({ width: bp.measureAt, height: view.height });
+		await page.waitForTimeout(600);
+		await page.addScriptTag({ content: asClassicScript(modulePath) });
+		mergeBreakpoint(ir, await grab(), bp.appliesUpTo, bp.label);
+	}
+	await page.setViewportSize(view);
+
+	return ir;
 }
 
 export function makeChecker() {

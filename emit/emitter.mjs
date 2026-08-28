@@ -596,7 +596,13 @@ function breakpointSuffix(media) {
 	if (!media) return '';
 	if (media.max_width !== undefined) {
 		if (media.max_width <= 767) return '_mobile';
-		if (media.max_width <= 1024) return '_tablet';
+		// Elementor's tablet ends at 1024, but a source's does not have to: 1199
+		// is the common Bootstrap edge. Such a rule covers tablet and phone, so
+		// it lands on tablet and cascades down. It starts applying later than it
+		// did in the source — at 1024 rather than 1199 — which is a bounded
+		// error, and far better than dropping the rule, which is what happened
+		// before: the heading kept its desktop size on a phone.
+		return '_tablet';
 	}
 	return null; // min-width rules describe desktop, already the base
 }
@@ -928,6 +934,42 @@ function accordionStyle(node, report) {
 	return out;
 }
 
+/**
+ * Controls Elementor registers with `add_responsive_control`, or whose group
+ * marks its fields responsive. Read out of the Elementor source, not recalled.
+ */
+const RESPONSIVE_CONTROLS = new Set([
+	'width', 'height', 'min_height', 'padding', 'margin', 'border_radius',
+	'image_border_radius', 'object-fit', 'size', 'text_padding', 'align',
+	'content_width', '_padding', '_border_radius', '_z_index', '_element_width',
+	'_element_custom_width', '_flex_align_self',
+	'flex_direction', 'flex_justify_content', 'flex_align_items', 'flex_gap',
+	'flex_wrap', 'typography_typography', 'typography_font_size',
+	'typography_font_weight', 'typography_font_family', 'typography_line_height',
+	'typography_letter_spacing', 'typography_text_transform',
+]);
+
+const BREAKPOINTS = ['_tablet', '_mobile'];
+
+/**
+ * Write a control, and hold it at the smaller breakpoints too.
+ *
+ * A value the source sets applies at every width until one of its own media
+ * rules says otherwise. Elementor does not work that way: its responsive
+ * controls have defaults of their own, and an unset one wins at that
+ * breakpoint. A container given `width: 300px` therefore springs to full width
+ * on a phone, because Elementor's own mobile default is 100%.
+ *
+ * Holding the value at every breakpoint restores the cascade. The source's real
+ * breakpoint rules are applied afterwards and overwrite these, so a section that
+ * genuinely changes on a phone still does.
+ */
+function pin(settings, control, value) {
+	settings[control] = value;
+	if (!RESPONSIVE_CONTROLS.has(control)) return;
+	for (const suffix of BREAKPOINTS) settings[control + suffix] = value;
+}
+
 function widgetFor(node) {
 	switch (node.role) {
 		case 'text': {
@@ -1109,6 +1151,9 @@ function convertNode(node, ir, report, cssRules, options) {
 		applyLayer(node, base, widgetType, settings, cls, report, cssRules);
 	}
 
+	// Breakpoint bookkeeping belongs to this node alone.
+	responsiveTouched = {};
+
 	// conditional layers: hover, breakpoints, pseudo-elements
 	for (const layer of node.layers) {
 		if (layer === base || replacedBySvg) continue;
@@ -1245,9 +1290,11 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 
 	const write = (spec, value) => {
 		if (value === null || value === undefined) return false;
-		settings[spec.control] = value;
-		if (spec.needs) Object.assign(settings, spec.needs);
-		if (spec.group === 'typography') settings.typography_typography = 'custom';
+		pin(settings, spec.control, value);
+		if (spec.needs) {
+			for (const [key, val] of Object.entries(spec.needs)) pin(settings, key, val);
+		}
+		if (spec.group === 'typography') pin(settings, 'typography_typography', 'custom');
 		report.native++;
 		return true;
 	};
@@ -1293,6 +1340,10 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 
 	for (const prop of authored) {
 		if (handled.has(prop)) continue;
+		// Both map to the same control, and `width` is the real constraint:
+		// `max-width: 100%` is the reset every grid framework applies, and
+		// letting it land last turns a half-width column into a full one.
+		if (prop === 'max-width' && authored.has('width')) continue;
 		const spec = map[prop] || (bridgeEnabled ? BRIDGE[prop] : null) || UNIVERSAL[prop];
 		const value = props[prop];
 		if (!spec) continue;
@@ -1374,8 +1425,14 @@ function applyResponsive(layer, widgetType, settings, report) {
 	const map = MAPS[widgetType || 'container'] || {};
 	const props = layer.props;
 	let leftover = false;
+	const touched = responsiveTouched;
 
-	for (const prop of Object.keys(props)) {
+	// Only what the source stated, exactly as the base layer is read. A layer
+	// measured at a narrower width carries a full computed style, and taking
+	// every property from it writes used values back as if they were authored —
+	// a fluid section recorded as `max-width: 100%` also carries `width: 375px`,
+	// and whichever landed last decided the layout.
+	for (const prop of layer.authored || Object.keys(props)) {
 		const spec = map[prop];
 		if (!spec) {
 			if (!isNoise(prop, props[prop])) leftover = true;
@@ -1393,6 +1450,13 @@ function applyResponsive(layer, widgetType, settings, report) {
 		}
 
 		settings[spec.control + suffix] = shaped;
+		// A rule for the narrower breakpoint applies at the narrower ones too,
+		// the same way `max-width: 1024px` also covers a phone.
+		if (suffix === '_tablet') {
+			const mobile = spec.control + '_mobile';
+			if (!(mobile in touched)) settings[mobile] = shaped;
+		}
+		touched[spec.control + suffix] = true;
 		if (spec.group === 'typography') settings.typography_typography = 'custom';
 		report.native++;
 	}
@@ -1479,7 +1543,9 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	// that changes a property a control also sets wins or loses at random.
 	// Repeating the class settles it: the authored state is the truth for
 	// that state, and no control describes it.
-	const self = layer.state === 'base' ? `.${cls}` : `.${cls}.${cls}`;
+	// A breakpoint rule has to beat the value pinned onto the control for that
+	// breakpoint, which Elementor writes at one class plus one element.
+	const self = layer.state === 'base' && !layer.media ? `.${cls}` : `.${cls}.${cls}`;
 
 	let selector;
 	if (layer.state === 'base') {
@@ -1702,6 +1768,9 @@ function resolveVars(value, depth = 0) {
 }
 let bridgeEnabled = true;
 let captureWidth = 1280;
+// Which breakpoint controls a node's own media rules have already written, so a
+// tablet rule does not overwrite a mobile rule that was more specific.
+let responsiveTouched = {};
 let descendantPlan = new Map();
 let inlineRunPlan = new Set();
 let carouselPlan = new Map();

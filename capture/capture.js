@@ -192,6 +192,14 @@ function specificity(selector) {
 	return [ids, classes, elements];
 }
 
+/** Does this parsed media condition hold at the width being captured? */
+function mediaApplies(media) {
+	if (!media) return true;
+	if (media.min_width !== undefined && innerWidth < media.min_width) return false;
+	if (media.max_width !== undefined && innerWidth > media.max_width) return false;
+	return true;
+}
+
 function cmpCascade(a, b) {
 	const ai = a.important ? 1 : 0;
 	const bi = b.important ? 1 : 0;
@@ -711,7 +719,12 @@ export function capture(rootEl, options = {}) {
 		const written = new Map();
 
 		for (const rule of rules) {
-			if (rule.media) continue; // breakpoint layers carry their own props
+			// A rule inside a media block is part of the cascade whenever its
+			// condition holds. Skipping every one of them loses the properties
+			// a layout depends on — a column written as `min-width: 768px` and
+			// nothing else — because the capture runs at a width where the rule
+			// applies and nothing else declares it.
+			if (rule.media && !mediaApplies(rule.media)) continue;
 			for (const oneSelector of rule.selectorText.split(',')) {
 				const sel = oneSelector.trim();
 				if (!sel || STATE_PSEUDOS.some((s) => sel.includes(':' + s))) continue;
@@ -783,7 +796,12 @@ export function capture(rootEl, options = {}) {
 
 			const measured = Math.round(el.getBoundingClientRect().width);
 			if (measured > 0) {
-				props['max-width'] = measured + 'px';
+				// A section that already fills the viewport was never held to a
+				// width — the ancestor was fluid. Recording the pixels it
+				// happened to occupy pins it there, and on a narrower screen
+				// than the one it was measured on it then overflows.
+				const fluid = measured >= innerWidth - 2;
+				props['max-width'] = fluid ? '100%' : measured + 'px';
 				rootExtras.push('max-width');
 
 				// A layout container also centred the section. Detecting that
@@ -800,8 +818,11 @@ export function capture(rootEl, options = {}) {
 		const { names, written } = authoredProps(el);
 
 		// Put the authored form back where the computed value was a used value.
+		// Not on the root's own synthesised size: that stands in for the layout
+		// container the selection was lifted out of, and a rule from the page
+		// would describe a width the section no longer sits in.
 		for (const [prop, entry] of written) {
-			if (entry.value) props[prop] = entry.value;
+			if (entry.value && !rootExtras.includes(prop)) props[prop] = entry.value;
 		}
 
 		return {
@@ -850,8 +871,13 @@ export function capture(rootEl, options = {}) {
 					}
 				}
 
-				const hasMedia = !!rule.media;
-				if (!state && !hasMedia && target === 'self') continue; // covered by computed base
+				// A breakpoint's own values are measured by rendering at that
+				// width, not read out of `@media` rules: a rule inside a media
+				// block still loses to a plainer rule with higher specificity,
+				// so the rules alone give values the page never shows. What is
+				// left here is what measuring cannot reach — a hover, or a
+				// pseudo-element, at a particular width.
+				if (!state && target === 'self') continue;
 
 				const restSelector = compounds.map(stripStates).join(' ');
 				let matches = false;
@@ -968,7 +994,13 @@ export function capture(rootEl, options = {}) {
 	// `repeat(2, 1fr)` reads back as `499.5px 499.5px`, which pins the layout
 	// to the width it happened to be captured at. The authored form has to come
 	// from the rule that set it.
-	const AUTHORED_VALUE_PROPS = ['grid-template-columns', 'grid-template-rows', 'grid-template-areas'];
+	const AUTHORED_VALUE_PROPS = [
+		'grid-template-columns', 'grid-template-rows', 'grid-template-areas',
+		// Sizes are the classic case: a column written as `width: 50%` reads
+		// back as the pixels it resolved to, which pins it to the width it was
+		// captured at and stops it being a half-column at any other.
+		'width', 'height', 'max-width', 'min-width', 'flex-basis',
+	];
 
 	/**
 	 * Record a rendered value as if the source had declared it.
