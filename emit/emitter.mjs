@@ -620,7 +620,14 @@ function rgbToHex(color) {
  * ------------------------------------------------------------------ */
 
 let seq = 0;
-const nextId = () => (++seq).toString(16).padStart(7, '0').slice(-7);
+// Elementor keys the CSS it generates from its controls on the element id, so
+// two conversions numbering from 1 style each other's elements the moment they
+// share a page — which is the normal case, since a page is built from several
+// sections. Seeding from the conversion's own hash keeps the ids apart while
+// leaving them stable, so a re-push replaces a section rather than duplicating
+// it.
+let idBase = 0;
+const nextId = () => ((idBase + ++seq) >>> 0).toString(16).padStart(7, '0').slice(-7);
 
 let CLASS_PREFIX = 'h2e';
 
@@ -631,7 +638,7 @@ let CLASS_PREFIX = 'h2e';
  * an earlier conversion still installed on the site will style an unrelated
  * element in a later one. A short digest of the source keeps them apart.
  */
-function conversionPrefix(ir) {
+function conversionHash(ir) {
 	// The test harness serves from an ephemeral port, so the origin is not
 	// stable between runs. Seed from the path and selector, which are.
 	let path = ir?.meta?.source_url || '';
@@ -644,7 +651,11 @@ function conversionPrefix(ir) {
 		h ^= seed.charCodeAt(i);
 		h = Math.imul(h, 0x01000193) >>> 0;
 	}
-	return 'h2e' + h.toString(36).slice(0, 4);
+	return h;
+}
+
+function conversionPrefix(ir) {
+	return 'h2e' + conversionHash(ir).toString(36).slice(0, 4);
 }
 
 export function emit(ir, options = {}) {
@@ -652,6 +663,8 @@ export function emit(ir, options = {}) {
 	initials = ir.initials || {};
 	tokens = ir.tokens || {};
 	CLASS_PREFIX = options.prefix || conversionPrefix(ir);
+	// Keep the low bits clear of the sequence so ids stay inside 7 hex digits.
+	idBase = (conversionHash(ir) % 0xf00000) + 0x100000;
 	// Bridge controls need the Design Bridge plugin installed on the target.
 	bridgeEnabled = options.bridge !== false;
 	const report = { native: 0, css: 0, collapsed: 0, unsupported: [], notes: [] };
