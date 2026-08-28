@@ -17,3 +17,9 @@ tests/*-output.kit.json
 .vscode/
 .idea/
 *.swp
+
+# Node
+node_modules/
+
+# Conversion artefacts and screenshots (regenerate with tools/convert.mjs)
+out/

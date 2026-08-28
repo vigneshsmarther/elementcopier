@@ -1,0 +1,4375 @@
+{
+ "meta": {
+  "elementor_core": "4.2.3",
+  "elementor_pro": "4.2.2",
+  "generated_from": "controls.json",
+  "confidence": {
+   "high": "selector is exactly {{WRAPPER}}:hover \u2014 apply automatically",
+   "medium": "single simple descendant \u2014 apply when the source rule targets one element",
+   "low": "pseudo-element, :not(), or combinator \u2014 route to custom_css"
+  }
+ },
+ "universal": {
+  "common-base": {
+   "border-radius": [
+    {
+     "control": "_border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover > .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "_box_shadow_hover",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}}:hover .elementor-widget-container",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  }
+ },
+ "widgets": {
+  "author-box": {
+   "border-color": [
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-author-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-author-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_background_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-author-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "blockquote": {
+   "background-color": [
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-blockquote__tweet-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "box_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-right-color": [
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "body:not(.rtl) {{WRAPPER}} .elementor-blockquote__tweet-button:hover:before, body {{WRAPPER}}.elementor-blockquote--align-left .elementor-blockquote__tweet-button:hover:before",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "body.rtl {{WRAPPER}} .elementor-blockquote__tweet-button:before, body {{WRAPPER}}.elementor-blockquote--align-right .elementor-blockquote__tweet-button:hover:before",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-left-color": [
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "body:not(.rtl) {{WRAPPER}} .elementor-blockquote__tweet-button:hover:before, body {{WRAPPER}}.elementor-blockquote--align-left .elementor-blockquote__tweet-button:hover:before",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "body.rtl {{WRAPPER}} .elementor-blockquote__tweet-button:before, body {{WRAPPER}}.elementor-blockquote--align-right .elementor-blockquote__tweet-button:hover:before",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "button_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-blockquote__tweet-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "button_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-blockquote__tweet-button:hover svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "border_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "box_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-left-width": [
+    {
+     "control": "border_width_hover",
+     "value_shape": "slider",
+     "selector": "body:not(.rtl) {{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "border-right-width": [
+    {
+     "control": "border_width_hover",
+     "value_shape": "slider",
+     "selector": "body.rtl {{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "padding-left": [
+    {
+     "control": "border_gap_hover",
+     "value_shape": "slider",
+     "selector": "body:not(.rtl) {{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "padding-right": [
+    {
+     "control": "border_gap_hover",
+     "value_shape": "slider",
+     "selector": "body.rtl {{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "border-radius": [
+    {
+     "control": "box_border_radius_hover",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "box_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "box_border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "box_box_shadow_hover",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .elementor-blockquote:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "breadcrumbs": {
+   "color": [
+    {
+     "control": "link_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} a:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "button": {
+   "color": [
+    {
+     "control": "hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button:hover svg, {{WRAPPER}} .elementor-button:focus svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover, {{WRAPPER}} .elementor-button:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "call-to-action": {
+   "background-color": [
+    {
+     "control": "content_bg_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__content",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_background_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "overlay_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:not(:hover) .elementor-cta__bg-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "overlay_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__bg-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "title_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__title",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "description_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__description",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-cta__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "filter": [
+    {
+     "control": "bg_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}} .elementor-cta:hover .elementor-cta__bg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ]
+  },
+  "column": {
+   "color": [
+    {
+     "control": "color_link_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-element-populated a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "opacity": [
+    {
+     "control": "background_overlay_hover_opacity",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "border-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated, {{WRAPPER}}:hover > .elementor-element-populated > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated >  .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "box_shadow_hover",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-element-populated",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "container": {
+   "--overlay-opacity": [
+    {
+     "control": "background_overlay_hover_opacity",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "--border-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "--border-top-left-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "--border-top-right-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "--border-bottom-right-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "--border-bottom-left-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover::before",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "box_shadow_hover",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "flip-box": {
+   "color": [
+    {
+     "control": "button_hover_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-flip-box__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ]
+  },
+  "form": {
+   "background-color": [
+    {
+     "control": "button_background_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-next:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_background_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button[type=\"submit\"]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "previous_button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-previous:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-next:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button[type=\"submit\"]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "previous_button_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-previous:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button[type=\"submit\"]:hover svg *",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-next:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button[type=\"submit\"]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "previous_button_border_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-form__buttons__wrapper__button-previous:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "gallery": {
+   "border-color": [
+    {
+     "control": "image_border_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-gallery-item:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-radius": [
+    {
+     "control": "image_border_radius_hover",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}} .elementor-gallery-item:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "SLIDER"
+    }
+   ],
+   "filter": [
+    {
+     "control": "image_css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .e-gallery-image",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "overlay_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-gallery-item:hover .elementor-gallery-item__overlay, {{WRAPPER}} .e-gallery-item:focus .elementor-gallery-item__overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ]
+  },
+  "google_maps": {
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover iframe",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ]
+  },
+  "heading": {
+   "color": [
+    {
+     "control": "title_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-heading-title a:hover, {{WRAPPER}} .elementor-heading-title a:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "icon": {
+   "background-color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked .elementor-icon:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed .elementor-icon:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed .elementor-icon:hover, {{WRAPPER}}.elementor-view-default .elementor-icon:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked .elementor-icon:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed .elementor-icon:hover, {{WRAPPER}}.elementor-view-default .elementor-icon:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed .elementor-icon:hover, {{WRAPPER}}.elementor-view-default .elementor-icon:hover svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked .elementor-icon:hover svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "icon-box": {
+   "background-color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-stacked:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-framed:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-framed:has(:focus) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-stacked:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-framed:has(:focus) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-stacked:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-stacked:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_title_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}:has(:hover) .elementor-icon-box-title,\n\t\t\t\t\t {{WRAPPER}}:has(:focus) .elementor-icon-box-title",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}.elementor-view-framed:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:hover) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-framed:has(:focus) .elementor-icon,\n\t\t\t\t\t {{WRAPPER}}.elementor-view-default:has(:focus) .elementor-icon",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "icon-list": {
+   "color": [
+    {
+     "control": "icon_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-icon-list-item:hover .elementor-icon-list-icon i",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-icon-list-item:hover .elementor-icon-list-text",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "icon_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-icon-list-item:hover .elementor-icon-list-icon svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "image": {
+   "opacity": [
+    {
+     "control": "opacity_hover",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}}:hover img",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "SLIDER"
+    }
+   ],
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover img",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ]
+  },
+  "image-box": {
+   "opacity": [
+    {
+     "control": "image_opacity_hover",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}}:hover .elementor-image-box-img img",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "SLIDER"
+    }
+   ],
+   "color": [
+    {
+     "control": "hover_title_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}:has(:hover) .elementor-image-box-title,\n\t\t\t\t\t {{WRAPPER}}:has(:focus) .elementor-image-box-title",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover .elementor-image-box-img img",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ]
+  },
+  "login": {
+   "color": [
+    {
+     "control": "links_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-field-group > a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ]
+  },
+  "lottie": {
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}} .e-lottie__container:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ]
+  },
+  "media-carousel": {
+   "color": [
+    {
+     "control": "lightbox_ui_hover_color",
+     "value_shape": "hex",
+     "selector": "#elementor-lightbox-slideshow-{{ID}} .dialog-lightbox-close-button:hover, #elementor-lightbox-slideshow-{{ID}} .elementor-swiper-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "nav-menu": {
+   "color": [
+    {
+     "control": "color_menu_item_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-nav-menu--main .elementor-item:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.elementor-item-active,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.highlighted,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "color_menu_item_hover_pointer_bg",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-nav-menu--main .elementor-item:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.elementor-item-active,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.highlighted,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "color_dropdown_item_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-nav-menu--dropdown a:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a:focus,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a.elementor-item-active,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a.highlighted,\n\t\t\t\t\t{{WRAPPER}} .elementor-menu-toggle:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-menu-toggle:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "toggle_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} div.elementor-menu-toggle:hover, {{WRAPPER}} div.elementor-menu-toggle:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "color_menu_item_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-nav-menu--main .elementor-item:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.elementor-item-active,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item.highlighted,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--main .elementor-item:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "toggle_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} div.elementor-menu-toggle:hover svg, {{WRAPPER}} div.elementor-menu-toggle:focus svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "background_color_dropdown_item_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-nav-menu--dropdown a:hover,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a:focus,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a.elementor-item-active,\n\t\t\t\t\t{{WRAPPER}} .elementor-nav-menu--dropdown a.highlighted",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "toggle_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-menu-toggle:hover, {{WRAPPER}} .elementor-menu-toggle:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "nested-tabs": {
+   "--n-tabs-title-color-hover": [
+    {
+     "control": "title_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} [data-touch-mode=\"false\"] .e-n-tab-title[aria-selected=\"false\"]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core-module",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "--n-tabs-icon-color-hover": [
+    {
+     "control": "icon_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} [data-touch-mode=\"false\"] .e-n-tab-title[aria-selected=\"false\"]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core-module",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "post-navigation": {
+   "color": [
+    {
+     "control": "label_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} span.post-navigation__prev--label:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "label_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} span.post-navigation__next--label:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} span.post-navigation__prev--title:hover, {{WRAPPER}} span.post-navigation__next--title:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "arrow_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .post-navigation__arrow-wrapper:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "arrow_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .post-navigation__arrow-wrapper:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "price-table": {
+   "color": [
+    {
+     "control": "button_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "button_background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-price-table__button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ]
+  },
+  "search": {
+   "--e-search-icon-clear-color": [
+    {
+     "control": "icon_clear_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-search-input-wrapper > svg:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "icon_clear_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-search-input-wrapper > i:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "search-form": {
+   "color": [
+    {
+     "control": "input_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__input,\n\t\t\t\t\t{{WRAPPER}} .elementor-search-form__icon,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button:hover,\n\t\t\t\t\t{{WRAPPER}}.elementor-search-form--skin-full_screen input[type=\"search\"].elementor-search-form__input",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "input_text_color_focus",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}:not(.elementor-search-form--skin-full_screen) .elementor-search-form--focus .elementor-search-form__input,\n\t\t\t\t\t{{WRAPPER}} .elementor-search-form--focus .elementor-search-form__icon,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button:hover,\n\t\t\t\t\t{{WRAPPER}}.elementor-search-form--skin-full_screen input[type=\"search\"].elementor-search-form__input:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "input_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__input,\n\t\t\t\t\t{{WRAPPER}} .elementor-search-form__icon,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button:hover,\n\t\t\t\t\t{{WRAPPER}}.elementor-search-form--skin-full_screen input[type=\"search\"].elementor-search-form__input",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "input_text_color_focus",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}}:not(.elementor-search-form--skin-full_screen) .elementor-search-form--focus .elementor-search-form__input,\n\t\t\t\t\t{{WRAPPER}} .elementor-search-form--focus .elementor-search-form__icon,\n\t\t\t\t\t{{WRAPPER}} .elementor-lightbox .dialog-lightbox-close-button:hover,\n\t\t\t\t\t{{WRAPPER}}.elementor-search-form--skin-full_screen input[type=\"search\"].elementor-search-form__input:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "--e-search-form-submit-text-color": [
+    {
+     "control": "button_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__submit:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__submit:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "--e-search-form-toggle-color": [
+    {
+     "control": "toggle_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__toggle:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "--e-search-form-toggle-background-color": [
+    {
+     "control": "toggle_background_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-search-form__toggle:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "section": {
+   "color": [
+    {
+     "control": "color_link_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} a:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "opacity": [
+    {
+     "control": "background_overlay_hover_opacity",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "border-radius": [
+    {
+     "control": "border_radius_hover",
+     "value_shape": "dimensions",
+     "selector": "{{WRAPPER}}:hover, {{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": true,
+     "type": "DIMENSIONS"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "background_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "background_overlay_hover",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "filter": [
+    {
+     "control": "css_filters_hover",
+     "value_shape": "filter_group",
+     "selector": "{{WRAPPER}}:hover > .elementor-background-overlay",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Css_Filter"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "border_hover",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "box_shadow_hover",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}}:hover",
+     "shape": "wrapper",
+     "confidence": "high",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "share-buttons": {
+   "--e-share-buttons-primary-color": [
+    {
+     "control": "primary_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-share-btn:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "--e-share-buttons-secondary-color": [
+    {
+     "control": "secondary_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-share-btn:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "slides": {
+   "color": [
+    {
+     "control": "button_hover_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .elementor-slide-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ]
+  },
+  "social-icons": {
+   "background-color": [
+    {
+     "control": "hover_primary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-social-icon:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-social-icon:hover i",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "hover_secondary_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-social-icon:hover svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-social-icon:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "taxonomy-filter": {
+   "text-shadow": [
+    {
+     "control": "taxonomy_filter_normal_text_shadow",
+     "value_shape": "text_shadow_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Text_Shadow"
+    },
+    {
+     "control": "taxonomy_filter_hover_text_shadow",
+     "value_shape": "text_shadow_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Text_Shadow"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "taxonomy_filter_normal_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "taxonomy_filter_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "border-style": [
+    {
+     "control": "taxonomy_filter_normal_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    },
+    {
+     "control": "taxonomy_filter_hover_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-width": [
+    {
+     "control": "taxonomy_filter_normal_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    },
+    {
+     "control": "taxonomy_filter_hover_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "taxonomy_filter_normal_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    },
+    {
+     "control": "taxonomy_filter_hover_border",
+     "value_shape": "border_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Border"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "taxonomy_filter_normal_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .e-filter-item:not( [aria-pressed=true] ):not( :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    },
+    {
+     "control": "taxonomy_filter_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .e-filter-item:hover:not( [aria-pressed=true] )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "text-editor": {
+   "color": [
+    {
+     "control": "link_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} a:hover, {{WRAPPER}} a:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "theme-post-excerpt": {
+   "color": [
+    {
+     "control": "link_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} a:hover, {{WRAPPER}} a:focus",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "video": {
+   "color": [
+    {
+     "control": "lightbox_ui_color_hover",
+     "value_shape": "hex",
+     "selector": "#elementor-lightbox-{{ID}} .dialog-lightbox-close-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "lightbox_ui_color_hover",
+     "value_shape": "hex",
+     "selector": "#elementor-lightbox-{{ID}} .dialog-lightbox-close-button:hover svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "core",
+     "pro_only": false,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "video-playlist": {
+   "background-color": [
+    {
+     "control": "active_background",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover )",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "active_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "active_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "active_duration_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "active_icon_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) i",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "active_icon_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "inner_tab_hover_show_more_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-inner-tabs .e-inner-tabs-content-wrapper .e-inner-tab-content button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "fill": [
+    {
+     "control": "active_icon_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) svg path",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "font-size": [
+    {
+     "control": "active_icon_size",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) span i",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    },
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "width": [
+    {
+     "control": "active_icon_size",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) span svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "height": [
+    {
+     "control": "active_icon_size",
+     "value_shape": "slider",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) span svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": true,
+     "type": "SLIDER"
+    }
+   ],
+   "font-family": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "font-weight": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "text-transform": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "font-style": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "text-decoration": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "line-height": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "letter-spacing": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "word-spacing": [
+    {
+     "control": "active_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-title-text button",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    },
+    {
+     "control": "active_duration_typography",
+     "value_shape": "typography_group",
+     "selector": "{{WRAPPER}} .e-tabs-items-wrapper .e-tab-title:where( .e-active, :hover ) .e-tab-duration",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Typography"
+    }
+   ],
+   "text-shadow": [
+    {
+     "control": "active_icon_top_text_shadow",
+     "value_shape": "text_shadow_group",
+     "selector": "{{WRAPPER}} .e-tab-title:where( .e-active, :hover ) i, {{WRAPPER}} .e-tab-title:where( .e-active, :hover ) svg",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Text_Shadow"
+    }
+   ]
+  },
+  "woocommerce-cart": {
+   "background-color": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .shop_table .button:disabled[disabled]:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "checkout_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce .wc-proceed-to-checkout .checkout-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "forms_buttons_focus_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    },
+    {
+     "control": "checkout_button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .checkout-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "woocommerce-checkout-page": {
+   "border-color": [
+    {
+     "control": "forms_buttons_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-apply-coupon:hover, {{WRAPPER}} .woocommerce-form-login__submit:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "purchase_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "forms_buttons_focus_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .woocommerce-button:hover",
+     "shape": "descendant",
+     "confidence": "medium",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    },
+    {
+     "control": "purchase_button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "woocommerce-menu-cart": {
+   "color": [
+    {
+     "control": "product_title_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-menu-cart__product-name a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "view_cart_button_border_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-menu-cart__footer-buttons .elementor-button--view-cart:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "checkout_button_border_hover_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .elementor-menu-cart__footer-buttons .elementor-button--checkout:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "toggle_button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .elementor-menu-cart__toggle .elementor-button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "woocommerce-my-account": {
+   "border-color": [
+    {
+     "control": "forms_buttons_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    },
+    {
+     "control": "tables_button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab__payment-methods:not(.e-my-account-tab__dashboard--custom) .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "color": [
+    {
+     "control": "tables_button_hover_text_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .woocommerce-pagination .button:hover, {{WRAPPER}} .order-again .button:hover, {{WRAPPER}} .e-my-account-tab__payment-methods .woocommerce .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "tabs_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "forms_buttons_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .login .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .register .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-ResetPassword .button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    },
+    {
+     "control": "tables_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .shop_table .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .order-again .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom).e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "tabs_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    },
+    {
+     "control": "forms_buttons_focus_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-EditAccountForm .button:hover, {{WRAPPER}} .e-my-account-tab:not(.e-my-account-tab__dashboard--custom) .woocommerce-address-fields .button:hover, {{WRAPPER}} button.button:hover, {{WRAPPER}} #add_payment_method #payment #place_order:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    },
+    {
+     "control": "tables_button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover, {{WRAPPER}} .woocommerce-pagination .button:hover, {{WRAPPER}} .e-my-account-tab__payment-methods .woocommerce-MyAccount-content-wrapper .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  },
+  "woocommerce-product-add-to-cart": {
+   "color": [
+    {
+     "control": "button_text_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .cart button:hover, {{WRAPPER}} .cart .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "button_bg_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .cart button:hover, {{WRAPPER}} .cart .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "border-color": [
+    {
+     "control": "button_border_color_hover",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .cart button:hover, {{WRAPPER}} .cart .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ]
+  },
+  "woocommerce-purchase-summary": {
+   "border-color": [
+    {
+     "control": "order_details_button_hover_border_color",
+     "value_shape": "hex",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "type": "COLOR"
+    }
+   ],
+   "background-color": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-image": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-position": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-repeat": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-size": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "background-attachment": [
+    {
+     "control": "order_details_button_hover_background",
+     "value_shape": "background_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Background"
+    }
+   ],
+   "box-shadow": [
+    {
+     "control": "order_details_button_hover_box_shadow",
+     "value_shape": "box_shadow_group",
+     "selector": "{{WRAPPER}} .shop_table .button:hover, {{WRAPPER}} .order-again .button:hover",
+     "shape": "complex",
+     "confidence": "low",
+     "origin": "pro",
+     "pro_only": true,
+     "responsive": false,
+     "group": "Group_Control_Box_Shadow"
+    }
+   ]
+  }
+ }
+}

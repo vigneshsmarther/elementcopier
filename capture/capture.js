@@ -1,0 +1,851 @@
+/**
+ * Capture IR v1 — CSSOM scanner.
+ *
+ * Walks a selected element subtree in a live page and emits the intermediate
+ * representation described in docs/IR-SCHEMA.md.
+ *
+ * Runs anywhere it has a DOM: an extension content script, or a headless page
+ * under test. No dependencies, no build step.
+ */
+
+const IR_VERSION = '1.0';
+
+const STATE_PSEUDOS = ['hover', 'focus-visible', 'focus', 'active'];
+const TARGET_PSEUDOS = ['::before', '::after', '::marker', '::placeholder'];
+
+// Properties that inherit and so must be baked onto the selection root, which
+// has been lifted away from the ancestors that supplied them.
+const INHERITED = [
+	'color', 'font-family', 'font-size', 'font-weight', 'font-style',
+	'line-height', 'letter-spacing', 'word-spacing', 'text-align',
+	'text-transform', 'text-indent', 'visibility', 'white-space',
+	'list-style-type', 'direction',
+];
+
+/* ------------------------------------------------------------------ *
+ * Shorthand expansion — delegated to the engine.                     *
+ * ------------------------------------------------------------------ */
+
+let _scratch = null;
+
+/**
+ * Expand any CSS text to longhand by letting the browser do it.
+ * Correct by definition, and stays correct as CSS grows.
+ */
+function expandDeclarations(cssText) {
+	if (!_scratch) _scratch = document.createElement('div');
+	_scratch.style.cssText = '';
+	_scratch.style.cssText = cssText;
+
+	const out = {};
+	const important = [];
+	for (const prop of _scratch.style) {
+		out[prop] = _scratch.style.getPropertyValue(prop);
+		if (_scratch.style.getPropertyPriority(prop) === 'important') {
+			important.push(prop);
+		}
+	}
+	return { props: out, important };
+}
+
+/* ------------------------------------------------------------------ *
+ * Selector analysis                                                   *
+ * ------------------------------------------------------------------ */
+
+/**
+ * Split a selector on top-level combinators, keeping the combinator with the
+ * compound that follows it. Bracket- and paren-aware so :not(a > b) survives.
+ */
+function splitCompounds(selector) {
+	const parts = [];
+	let buf = '';
+	let depth = 0;
+
+	for (let i = 0; i < selector.length; i++) {
+		const ch = selector[i];
+		if (ch === '(' || ch === '[') depth++;
+		else if (ch === ')' || ch === ']') depth--;
+
+		if (depth === 0 && (ch === ' ' || ch === '>' || ch === '+' || ch === '~')) {
+			// collapse runs of whitespace and explicit combinators together
+			if (buf.trim()) parts.push(buf.trim());
+			buf = '';
+			// skip any following combinator/whitespace run
+			while (i + 1 < selector.length && ' >+~'.includes(selector[i + 1])) i++;
+			continue;
+		}
+		buf += ch;
+	}
+	if (buf.trim()) parts.push(buf.trim());
+	return parts;
+}
+
+/** Remove state pseudo-classes from a compound so it can be matched at rest. */
+function stripStates(sel) {
+	let out = sel;
+	for (const s of STATE_PSEUDOS) {
+		out = out.split(':' + s).join('');
+	}
+	return out || '*';
+}
+
+/** Which state pseudo, if any, a compound carries. */
+function compoundState(compound) {
+	for (const s of STATE_PSEUDOS) {
+		if (compound.includes(':' + s)) return s === 'focus-visible' ? 'focus-visible' : s;
+	}
+	return null;
+}
+
+/** Which pseudo-element a selector paints, if any. */
+function selectorTarget(selector) {
+	for (const t of TARGET_PSEUDOS) {
+		if (selector.includes(t)) return t;
+	}
+	return 'self';
+}
+
+function stripTargets(sel) {
+	let out = sel;
+	for (const t of TARGET_PSEUDOS) out = out.split(t).join('');
+	// legacy single-colon form
+	for (const t of [':before', ':after', ':marker']) out = out.split(t).join('');
+	return out || '*';
+}
+
+/**
+ * Specificity as [ids, classes, elements]. Deliberately approximate: it does
+ * not descend into :not()/:is() argument lists. Ties beyond this resolve on
+ * source order, which is recorded, so the error is bounded.
+ */
+function specificity(selector) {
+	const sel = selector.replace(/\s+/g, ' ').trim();
+	const ids = (sel.match(/#[\w-]+/g) || []).length;
+	const classes =
+		(sel.match(/\.[\w-]+/g) || []).length +
+		(sel.match(/\[[^\]]*\]/g) || []).length +
+		(sel.match(/:(?!:)[\w-]+/g) || []).length;
+	const elements =
+		(sel.match(/(^|[\s>+~])[a-zA-Z][\w-]*/g) || []).length +
+		(sel.match(/::[\w-]+/g) || []).length;
+	return [ids, classes, elements];
+}
+
+function cmpCascade(a, b) {
+	const ai = a.important ? 1 : 0;
+	const bi = b.important ? 1 : 0;
+	if (ai !== bi) return ai - bi;
+	for (let i = 0; i < 3; i++) {
+		if (a.specificity[i] !== b.specificity[i]) return a.specificity[i] - b.specificity[i];
+	}
+	return a.order - b.order;
+}
+
+/* ------------------------------------------------------------------ *
+ * Stylesheet collection                                               *
+ * ------------------------------------------------------------------ */
+
+function parseMediaCondition(text) {
+	if (!text) return null;
+	const min = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(text);
+	const max = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(text);
+	if (!min && !max) return { raw: text };
+	const out = {};
+	if (min) out.min_width = parseFloat(min[1]);
+	if (max) out.max_width = parseFloat(max[1]);
+	return out;
+}
+
+/**
+ * Flatten every reachable rule into source order, recursing @import in place
+ * and @media with the condition attached.
+ */
+function collectRules() {
+	const rules = [];
+	const keyframes = {};
+	const inaccessible = [];
+	let order = 0;
+
+	function walkRuleList(list, media, href) {
+		for (const rule of list) {
+			// CSSStyleRule
+			if (rule.type === 1 || rule instanceof CSSStyleRule) {
+				rules.push({
+					selectorText: rule.selectorText,
+					cssText: rule.style.cssText,
+					media,
+					href,
+					order: order++,
+				});
+			} else if (rule.type === 4 || (window.CSSMediaRule && rule instanceof CSSMediaRule)) {
+				walkRuleList(rule.cssRules, parseMediaCondition(rule.conditionText || rule.media.mediaText), href);
+			} else if (rule.type === 3 || (window.CSSImportRule && rule instanceof CSSImportRule)) {
+				try {
+					walkRuleList(rule.styleSheet.cssRules, media, rule.href);
+				} catch (e) {
+					inaccessible.push(rule.href);
+				}
+			} else if (rule.type === 7 || (window.CSSKeyframesRule && rule instanceof CSSKeyframesRule)) {
+				keyframes[rule.name] = readKeyframes(rule);
+			} else if (rule.cssRules) {
+				// @supports, @layer and friends: descend, keep the media context
+				walkRuleList(rule.cssRules, media, href);
+			}
+		}
+	}
+
+	for (const sheet of document.styleSheets) {
+		let list;
+		try {
+			list = sheet.cssRules;
+		} catch (e) {
+			inaccessible.push(sheet.href || '(inline)');
+			continue;
+		}
+		walkRuleList(list, null, sheet.href);
+	}
+
+	return { rules, keyframes, inaccessible };
+}
+
+function readKeyframes(rule) {
+	const stops = [];
+	for (const frame of rule.cssRules) {
+		const offsets = String(frame.keyText)
+			.split(',')
+			.map((k) => k.trim())
+			.map((k) => (k === 'from' ? 0 : k === 'to' ? 100 : parseFloat(k)));
+		const { props } = expandDeclarations(frame.style.cssText);
+		for (const offset of offsets) stops.push({ offset, props });
+	}
+	stops.sort((a, b) => a.offset - b.offset);
+	return { stops };
+}
+
+/* ------------------------------------------------------------------ *
+ * Node classification                                                 *
+ * ------------------------------------------------------------------ */
+
+const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'strong', 'em', 'blockquote', 'label', 'li']);
+
+// Inline formatting is part of a text run, not a child box. A heading reading
+// "Thinks, Learns, and<br> Scales" is still one heading; treating the <br> as a
+// child turns it into a container and loses the text role entirely.
+// `i` and `svg` are deliberately excluded — in practice they carry icons, which
+// the emitter wants as their own nodes.
+const INLINE_TAGS = new Set(['br', 'strong', 'b', 'em', 'span', 'small', 'sup', 'sub', 'u', 'mark', 'abbr', 'wbr', 'code']);
+
+function classify(el) {
+	const tag = el.tagName.toLowerCase();
+	if (tag === 'img' || tag === 'picture' || tag === 'video') return 'media';
+	if (tag === 'svg' || tag === 'i') return 'icon';
+	if (tag === 'ul' || tag === 'ol') return 'list';
+	if (tag === 'a') return hasElementChildren(el) ? 'box' : 'link';
+	if (TEXT_TAGS.has(tag) && !hasElementChildren(el)) return 'text';
+	return 'box';
+}
+
+/** Element children that constitute real structure, ignoring inline formatting. */
+function hasElementChildren(el) {
+	return Array.from(el.children).some(
+		(c) => !isIgnorable(c) && !INLINE_TAGS.has(c.tagName.toLowerCase())
+	);
+}
+
+function isIgnorable(el) {
+	const tag = el.tagName.toLowerCase();
+	return tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template';
+}
+
+/** Swiper / Slick detection — record semantics, never the frozen frame. */
+function detectComponent(el) {
+	const cls = el.className && typeof el.className === 'string' ? el.className : '';
+	const evidence = [];
+	if (/\bswiper\b/.test(cls)) evidence.push('class:swiper');
+	if (el.querySelector(':scope > .swiper-wrapper')) evidence.push('child:swiper-wrapper');
+	if (el.hasAttribute('data-slider-options')) evidence.push('attr:data-slider-options');
+	if (/\bslick-slider\b/.test(cls)) evidence.push('class:slick-slider');
+
+	if (evidence.length >= 2) {
+		return {
+			component: 'carousel',
+			detection: { library: /slick/.test(cls) ? 'slick' : 'swiper', confidence: 'high', evidence },
+			params: readSliderParams(el),
+		};
+	}
+	return null;
+}
+
+function readSliderParams(el) {
+	const raw = el.getAttribute('data-slider-options');
+	if (!raw) return {};
+	try {
+		return JSON.parse(raw);
+	} catch (e) {
+		return { _unparsed: raw };
+	}
+}
+
+/**
+ * Properties a slider library writes onto its own slides at runtime.
+ *
+ * Swiper sets an inline height, width, transform and margin on every slide as
+ * it lays the track out. Those are inline styles, so the rule scan reports them
+ * as authored — but they describe one frame of a running slider, not a design
+ * decision. Baked into the output they pin each slide to a fixed height, and a
+ * container with `overflow: hidden` then clips whatever does not fit.
+ */
+const SLIDER_MANAGED = [
+	'height', 'width', 'transform', 'transition-duration', 'transition-property',
+	'margin-right', 'margin-left', 'block-size', 'inline-size',
+];
+
+/** The track and the slides, whose inline styles the library owns. */
+function isSliderManagedEl(el) {
+	const cls = typeof el.className === 'string' ? el.className : (el.getAttribute('class') || '');
+	return /swiper-slide|swiper-wrapper|slick-slide|slick-track/.test(cls);
+}
+
+/** Loop-mode duplicates are animation state, not content. */
+function isDuplicateSlide(el) {
+	const cls = typeof el.className === 'string' ? el.className : '';
+	return /swiper-slide-duplicate|slick-cloned/.test(cls);
+}
+
+/* ------------------------------------------------------------------ *
+ * Capture                                                             *
+ * ------------------------------------------------------------------ */
+
+export function capture(rootEl, options = {}) {
+	const { rules, keyframes, inaccessible } = collectRules();
+
+	const assets = {};
+	const animations = {};
+	let nodeSeq = 0;
+	let assetSeq = 0;
+
+	// element -> node id, so a hover trigger can name the ancestor that fires it
+	const idOf = new Map();
+
+	function nextNodeId() {
+		return 'n_' + String(++nodeSeq).padStart(3, '0');
+	}
+
+	function addAsset(entry) {
+		const id = 'img_' + String(++assetSeq).padStart(2, '0');
+		assets[id] = entry;
+		return id;
+	}
+
+	/* ---- pass 1: build the tree and assign ids ---------------------- */
+
+	function buildTree(el, isRoot, insideSlider = false) {
+		if (isIgnorable(el) || isDuplicateSlide(el)) return null;
+		// Inline formatting stays inside its parent's text run rather than
+		// becoming a node of its own.
+		if (!isRoot && INLINE_TAGS.has(el.tagName.toLowerCase())) return null;
+
+		const node = {
+			id: nextNodeId(),
+			tag: el.tagName.toLowerCase(),
+			role: classify(el),
+			component: null,
+			content: null,
+			asset: null,
+			geometry: null,
+			layers: [],
+			children: [],
+		};
+		idOf.set(el, node.id);
+
+		// Only the track and the slides themselves are laid out by the library.
+		// Everything else inside a carousel is ordinary design, and stripping
+		// its width or transform removes the card widths and the hover zoom.
+		if (insideSlider && isSliderManagedEl(el)) node._insideSlider = true;
+
+		const comp = detectComponent(el);
+		if (comp) {
+			node.role = 'component';
+			node.component = comp.component;
+			node.detection = comp.detection;
+			node.params = comp.params;
+		}
+
+		node._el = el;
+		node._isRoot = !!isRoot;
+
+		// An element carrying both text and child elements becomes a container,
+		// and a container cannot render text — the label of a "Read More" link
+		// sitting beside its arrow icon would simply vanish. Split that text
+		// into a node of its own so it survives as a widget.
+		const splitText = node.role !== 'text' && node.role !== 'link';
+
+		for (const child of el.childNodes) {
+			if (child.nodeType === Node.TEXT_NODE) {
+				if (!splitText) continue;
+				const text = child.textContent.replace(/\s+/g, ' ').trim();
+				if (text) node.children.push(textNode(text, el));
+				continue;
+			}
+			if (child.nodeType !== Node.ELEMENT_NODE) continue;
+
+			const c = buildTree(child, false, insideSlider || !!comp);
+			if (c) node.children.push(c);
+		}
+		return node;
+	}
+
+	/**
+	 * A node standing in for a run of text that had nowhere else to live.
+	 *
+	 * It carries no styling of its own: the text was inheriting from the
+	 * element it was lifted out of, and that element keeps its own rules, so
+	 * inheritance still reaches it.
+	 */
+	function textNode(text, parentEl) {
+		const href = parentEl.tagName.toLowerCase() === 'a' ? parentEl.getAttribute('href') : null;
+
+		return {
+			id: nextNodeId(),
+			tag: '#text',
+			role: href ? 'link' : 'text',
+			component: null,
+			content: href
+				? { text, html: text, href, target: parentEl.getAttribute('target') }
+				: { text, html: text },
+			asset: null,
+			geometry: null,
+			layers: [],
+			children: [],
+			_el: parentEl,
+			_synthetic: true,
+			_isRoot: false,
+		};
+	}
+
+	const root = buildTree(rootEl, true);
+	if (!root) throw new Error('capture: selection produced no capturable node');
+
+	/* ---- pass 2: styles, content, assets ---------------------------- */
+
+	/**
+	 * Which properties an author actually set on this element.
+	 *
+	 * A computed style is ~540 properties, nearly all UA defaults or inherited
+	 * values; emitting them all would bury the dozen that matter. The answer
+	 * comes from the rules that match, not from the computed style:
+	 *
+	 *  - Diffing against a probe element fails, because a rule like
+	 *    `.card h3 {...}` matches the probe as well and cancels itself out.
+	 *  - Diffing against UA defaults fails for layout properties, because
+	 *    computed style reports *used* values — `height` reads `386px` whether
+	 *    or not anyone wrote it.
+	 *
+	 * Scanning matched rules has neither problem, costs no reflow, and yields
+	 * exactly the declarations someone wrote.
+	 */
+	function authoredProps(el, target = 'self') {
+		const names = new Set();
+
+		for (const rule of rules) {
+			if (rule.media) continue; // breakpoint layers carry their own props
+			for (const oneSelector of rule.selectorText.split(',')) {
+				const sel = oneSelector.trim();
+				if (!sel || STATE_PSEUDOS.some((s) => sel.includes(':' + s))) continue;
+				if (selectorTarget(sel) !== target) continue;
+
+				let hit = false;
+				try {
+					hit = el.matches(stripTargets(sel));
+				} catch (e) {
+					continue;
+				}
+				if (!hit) continue;
+
+				for (const prop of Object.keys(expandDeclarations(rule.cssText).props)) {
+					names.add(prop);
+				}
+			}
+		}
+
+		// Inline style outranks every selector.
+		const inline = el.getAttribute('style');
+		if (inline) {
+			for (const prop of Object.keys(expandDeclarations(inline).props)) names.add(prop);
+		}
+
+		return [...names];
+	}
+
+	function baseLayer(el, isRoot, sliderManaged = false) {
+		// Properties recorded for the root that no stylesheet rule declared, so
+		// the rule scan below cannot discover them.
+		const rootExtras = [];
+		const cs = getComputedStyle(el);
+		const props = {};
+		for (const prop of cs) props[prop] = cs.getPropertyValue(prop);
+
+		if (isRoot) {
+			// The selection has been lifted away from its ancestors; inherited
+			// values must travel with it or the section silently reflows.
+			for (const prop of INHERITED) {
+				props[prop] = cs.getPropertyValue(prop);
+			}
+
+			// Width is usually imposed by an ancestor the selection no longer
+			// has — a layout container with a max-width. Without recording the
+			// width it was actually rendered at, the section stretches to fill
+			// whatever it is pasted into and every child shifts with it.
+			// A negative margin positions the element against a sibling that the
+			// selection no longer has. Kept, it drags the section into whatever
+			// sits above it once pasted.
+			for (const side of ['top', 'right', 'bottom', 'left']) {
+				const key = 'margin-' + side;
+				if (parseFloat(props[key]) < 0) props[key] = '0px';
+			}
+
+			const measured = Math.round(el.getBoundingClientRect().width);
+			if (measured > 0) {
+				props['max-width'] = measured + 'px';
+				rootExtras.push('max-width');
+
+				// A layout container also centred the section. Detecting that
+				// from the immediate parent fails, because the parent is the
+				// container itself and shares the same width — the slack sits
+				// further up the tree. A section pinned to a fixed width is
+				// centred in practice, so centre it.
+				props['margin-left'] = 'auto';
+				props['margin-right'] = 'auto';
+				rootExtras.push('margin-left', 'margin-right');
+			}
+		}
+
+		return {
+			state: 'base',
+			trigger: null,
+			target: 'self',
+			media: null,
+			props,
+			// A few longhands (background-position-x/y) are enumerable on
+			// el.style but not on computed style; keep only names with a value.
+			authored: [...authoredProps(el), ...rootExtras]
+				.filter((p) => p in props)
+				.filter((p) => !(sliderManaged && SLIDER_MANAGED.includes(p))),
+			important: [],
+			origin: { selector: '(computed)', specificity: [0, 0, 0], sheet: null, order: -1 },
+		};
+	}
+
+
+	/**
+	 * Conditional layers: states and breakpoints, which computed style cannot
+	 * reach. Only the declarations the rule actually authored are recorded, so
+	 * "changes on hover" stays distinguishable from "happens to be this value".
+	 */
+	function conditionalLayers(el) {
+		const found = [];
+
+		for (const rule of rules) {
+			for (const oneSelector of rule.selectorText.split(',')) {
+				const sel = oneSelector.trim();
+				if (!sel) continue;
+
+				const target = selectorTarget(sel);
+				const compounds = splitCompounds(stripTargets(sel));
+				if (!compounds.length) continue;
+
+				// which compound, if any, carries the state pseudo
+				let stateIndex = -1;
+				let state = null;
+				for (let i = 0; i < compounds.length; i++) {
+					const s = compoundState(compounds[i]);
+					if (s) {
+						stateIndex = i;
+						state = s;
+						break;
+					}
+				}
+
+				const hasMedia = !!rule.media;
+				if (!state && !hasMedia && target === 'self') continue; // covered by computed base
+
+				const restSelector = compounds.map(stripStates).join(' ');
+				let matches = false;
+				try {
+					matches = el.matches(restSelector);
+				} catch (e) {
+					continue; // selector we cannot evaluate (::part, :has in old engines)
+				}
+				if (!matches) continue;
+
+				// Resolve the trigger: the element whose state activates this rule.
+				let trigger = null;
+				if (state) {
+					if (stateIndex === compounds.length - 1) {
+						trigger = 'self';
+					} else {
+						const prefix = compounds.slice(0, stateIndex + 1).map(stripStates).join(' ');
+						const ancestor = closestMatching(el, prefix);
+						trigger = ancestor ? idOf.get(ancestor) || null : null;
+						// A trigger outside the selection cannot be reproduced.
+						if (!trigger) continue;
+					}
+				}
+
+				const { props, important } = expandDeclarations(rule.cssText);
+				if (!Object.keys(props).length) continue;
+
+				found.push({
+					state: state || 'base',
+					trigger,
+					target,
+					media: rule.media,
+					props,
+					important,
+					origin: {
+						selector: sel,
+						specificity: specificity(sel),
+						sheet: rule.href,
+						order: rule.order,
+						shorthand: rule.cssText,
+					},
+				});
+			}
+		}
+
+		return mergeLayers(found);
+	}
+
+	/** Walk up from el to find the nearest ancestor-or-self matching `sel`. */
+	function closestMatching(el, sel) {
+		try {
+			return el.closest(sel);
+		} catch (e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Layers sharing (state, trigger, target, media) collapse into one, applied
+	 * in cascade order so the winning declaration lands last.
+	 */
+	function mergeLayers(layers) {
+		const buckets = new Map();
+
+		for (const layer of layers) {
+			const key = [
+				layer.state,
+				layer.trigger || '-',
+				layer.target,
+				layer.media ? JSON.stringify(layer.media) : '-',
+			].join('|');
+
+			if (!buckets.has(key)) buckets.set(key, []);
+			buckets.get(key).push(layer);
+		}
+
+		const out = [];
+		for (const [, group] of buckets) {
+			group.sort((a, b) =>
+				cmpCascade(
+					{ important: a.important.length > 0, specificity: a.origin.specificity, order: a.origin.order },
+					{ important: b.important.length > 0, specificity: b.origin.specificity, order: b.origin.order }
+				)
+			);
+
+			const merged = {
+				state: group[0].state,
+				trigger: group[0].trigger,
+				target: group[0].target,
+				media: group[0].media,
+				props: {},
+				important: [],
+				origin: group[group.length - 1].origin,
+				sources: group.map((g) => g.origin.selector),
+			};
+			for (const layer of group) {
+				Object.assign(merged.props, layer.props);
+				for (const p of layer.important) {
+					if (!merged.important.includes(p)) merged.important.push(p);
+				}
+			}
+			out.push(merged);
+		}
+		return out;
+	}
+
+	function fillNode(node) {
+		const el = node._el;
+
+		// A synthetic text node has no element of its own. Scanning rules for
+		// it would copy the parent's styling onto the text a second time, so it
+		// gets a bare layer and inherits, which is what it did in the source.
+		if (node._synthetic) {
+			node.geometry = null;
+
+			// The text run was inheriting its appearance from the element it sat
+			// in. Lifting it into a widget replaces that inheritance with the
+			// widget's own defaults — a heading arrives at the theme's heading
+			// size and colour — so what it was inheriting has to be recorded
+			// explicitly or the text changes size, weight and colour.
+			const cs = getComputedStyle(el);
+			const props = {};
+			for (const prop of INHERITED) props[prop] = cs.getPropertyValue(prop);
+
+			node.layers.push({
+				state: 'base',
+				trigger: null,
+				target: 'self',
+				media: null,
+				props,
+				authored: INHERITED.slice(),
+				important: [],
+				origin: { selector: '(text run)', specificity: [0, 0, 0], sheet: null, order: -1 },
+			});
+			return;
+		}
+
+		const rect = el.getBoundingClientRect();
+		node.geometry = {
+			x: Math.round(rect.x),
+			y: Math.round(rect.y),
+			w: Math.round(rect.width),
+			h: Math.round(rect.height),
+		};
+
+		node.layers.push(baseLayer(el, node._isRoot, !!node._insideSlider));
+		// Pseudo-elements come from the rule scan in conditionalLayers, not from
+		// getComputedStyle(el, '::after'): computed style reports *used* values,
+		// so a sweep authored as `width: 100%` comes back as `width: 312px` and
+		// stops being responsive. The rule scan preserves what was written.
+		node.layers.push(...conditionalLayers(el));
+
+		// content + assets
+		if (node.role === 'media' && el.tagName.toLowerCase() === 'img') {
+			node.asset = addAsset({
+				type: 'image',
+				src: el.currentSrc || el.src,
+				srcset: el.getAttribute('srcset') || null,
+				natural: { w: el.naturalWidth, h: el.naturalHeight },
+				local_id: null,
+			});
+			node.content = { alt: el.getAttribute('alt') || '', asset: node.asset };
+		} else if (node.role === 'text') {
+			node.content = { text: el.textContent.trim(), html: el.innerHTML.trim() };
+		} else if (node.role === 'link') {
+			node.content = {
+				href: el.getAttribute('href'),
+				target: el.getAttribute('target'),
+				text: el.textContent.trim(),
+			};
+		} else if (node.role === 'icon') {
+			// An icon font takes its size from the inherited font-size, which no
+			// rule declares. Elementor's icon widget has its own default size,
+			// so the rendered size must be recorded or the icon changes size.
+			const base = node.layers.find((l) => l.state === 'base' && l.target === 'self');
+			if (base && base.props['font-size'] && !base.authored.includes('font-size')) {
+				base.authored.push('font-size');
+			}
+
+			// SVG elements expose className as an SVGAnimatedString, not a string.
+			const raw = el.getAttribute('class') || '';
+			node.content = {
+				classes: raw.split(/\s+/).filter(Boolean),
+				svg: el.tagName.toLowerCase() === 'svg' ? el.outerHTML : null,
+			};
+		} else if (node.role === 'list') {
+			node.content = {
+				ordered: el.tagName.toLowerCase() === 'ol',
+				items: Array.from(el.children).map((li) => li.textContent.trim()),
+			};
+		}
+
+		// background images are assets too
+		for (const layer of node.layers) {
+			const bg = layer.props['background-image'];
+			if (bg && bg !== 'none') {
+				const m = /url\(["']?(.*?)["']?\)/.exec(bg);
+				if (m) {
+					addAsset({ type: 'image', src: m[1], srcset: null, natural: null, local_id: null });
+				}
+			}
+			const anim = layer.props['animation-name'];
+			if (anim && anim !== 'none' && keyframes[anim]) animations[anim] = keyframes[anim];
+		}
+
+		for (const child of node.children) fillNode(child);
+	}
+
+	fillNode(root);
+
+	/* ---- pass 3: strip working fields ------------------------------- */
+
+	function clean(node) {
+		delete node._el;
+		delete node._isRoot;
+		delete node._synthetic;
+		delete node._insideSlider;
+		node.children.forEach(clean);
+		return node;
+	}
+	clean(root);
+
+	return {
+		ir_version: IR_VERSION,
+		meta: {
+			source_url: location.href,
+			captured_at: new Date().toISOString(),
+			viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+			selection: options.selection || describeSelector(rootEl),
+			user_agent: navigator.userAgent,
+			inaccessible_sheets: inaccessible,
+			rules_scanned: rules.length,
+		},
+		tokens: readTokens(),
+		initials: readInitials(),
+		assets,
+		animations,
+		root,
+	};
+}
+
+function describeSelector(el) {
+	const tag = el.tagName.toLowerCase();
+	const cls = typeof el.className === 'string' && el.className.trim()
+		? '.' + el.className.trim().split(/\s+/).join('.')
+		: '';
+	return tag + cls;
+}
+
+/**
+ * The CSS initial value of every property, read from the engine.
+ *
+ * Expanding a shorthand yields every longhand it covers, so `background: #fff`
+ * produces background-repeat, -attachment, -origin and -clip at their initial
+ * values. Those are expansion residue, not authorial intent, and comparing
+ * against this map is how the emitter tells the difference.
+ */
+function readInitials() {
+	const probe = document.createElement('div');
+	probe.style.all = 'initial';
+	document.body.appendChild(probe);
+	const out = {};
+	try {
+		const cs = getComputedStyle(probe);
+		for (const prop of cs) out[prop] = cs.getPropertyValue(prop);
+	} finally {
+		probe.remove();
+	}
+	return out;
+}
+
+function readTokens() {
+	const out = {};
+	const cs = getComputedStyle(document.documentElement);
+	for (const prop of cs) {
+		if (prop.startsWith('--')) out[prop] = cs.getPropertyValue(prop).trim();
+	}
+	return out;
+}
+
+export default capture;

@@ -1,0 +1,1238 @@
+/**
+ * Emitter — Capture IR to Elementor clipboard JSON.
+ *
+ * Applies the three-rung ladder from docs/IR-SCHEMA.md:
+ *   1. native Elementor control, where the registry has a verified mapping
+ *   2. bridge-widget control  (not yet built — reserved)
+ *   3. scoped CSS, emitted as a stylesheet keyed by generated class names
+ *
+ * Anything reaching rung 3 is reported, never silently dropped.
+ *
+ * Every control name below was read out of data/controls.json rather than
+ * recalled — inventing a control name produces JSON that imports cleanly and
+ * then does nothing, which is the worst possible failure mode.
+ */
+
+import { collapse } from './collapse.mjs';
+
+/* ------------------------------------------------------------------ *
+ * Verified control map                                                *
+ * ------------------------------------------------------------------ */
+
+const DIM = 'dimensions';
+const HEX = 'hex';
+const SLIDER = 'slider';
+const STR = 'string';
+
+// Keys are the CSS property as written in the *source*; `control` is the
+// Elementor setting it lands in. Container emits most of these through CSS
+// custom properties (`--width`), but nobody authors those — the registry lookup
+// names the control, the source names the key.
+const CONTAINER = {
+	'padding': { control: 'padding', shape: DIM },
+	'margin': { control: 'margin', shape: DIM },
+	// container.php:435 gates `width` behind `content_width: full`, which
+	// defaults to `boxed`. Writing the width alone is accepted and then ignored.
+	'width': { control: 'width', shape: SLIDER, needs: { content_width: 'full' } },
+	// Recorded on the selection root, standing in for the layout container the
+	// section no longer has. Elementor imposes it through the same control.
+	'max-width': { control: 'width', shape: SLIDER, needs: { content_width: 'full' } },
+	'min-height': { control: 'min_height', shape: SLIDER },
+	'border-radius': { control: 'border_radius', shape: DIM },
+	'background-color': { control: 'background_color', shape: HEX, needs: { background_background: 'classic' } },
+	'box-shadow': { control: 'box_shadow_box_shadow', shape: 'box_shadow' },
+	'flex-direction': { control: 'flex_direction', shape: STR },
+	'justify-content': { control: 'flex_justify_content', shape: STR },
+	'align-items': { control: 'flex_align_items', shape: STR },
+	'gap': { control: 'flex_gap', shape: 'gap' },
+};
+
+const HEADING = {
+	'color': { control: 'title_color', shape: HEX },
+	'text-align': { control: 'align', shape: STR },
+	'font-size': { control: 'typography_font_size', shape: SLIDER, group: 'typography' },
+	'font-weight': { control: 'typography_font_weight', shape: STR, group: 'typography' },
+	'font-family': { control: 'typography_font_family', shape: 'family', group: 'typography' },
+	'line-height': { control: 'typography_line_height', shape: SLIDER, group: 'typography' },
+	'letter-spacing': { control: 'typography_letter_spacing', shape: SLIDER, group: 'typography' },
+	'text-transform': { control: 'typography_text_transform', shape: STR, group: 'typography' },
+};
+
+const IMAGE = {
+	'width': { control: 'width', shape: SLIDER },
+	'height': { control: 'height', shape: SLIDER },
+	'border-radius': { control: 'image_border_radius', shape: DIM },
+	// image.php:383 gates `object-fit` behind `height[size]!`. Without a height
+	// the value is accepted and ignored, and the image renders stretched.
+	'object-fit': { control: 'object-fit', shape: STR, requires: 'height' },
+};
+
+// Button controls live in the shared Button_Trait, not in button.php.
+const BUTTON = {
+	'background-color': { control: 'background_color', shape: HEX, needs: { background_background: 'classic' } },
+	'color': { control: 'button_text_color', shape: HEX },
+	'border-radius': { control: 'border_radius', shape: DIM },
+	'padding': { control: 'text_padding', shape: DIM },
+	'font-size': { control: 'typography_font_size', shape: SLIDER, group: 'typography' },
+};
+
+// Advanced-tab controls available on every widget.
+const UNIVERSAL = {
+	'padding': { control: '_padding', shape: DIM },
+	'border-radius': { control: '_border_radius', shape: DIM },
+	'box-shadow': { control: '_box_shadow_box_shadow', shape: 'box_shadow' },
+	'z-index': { control: '_z_index', shape: 'number' },
+};
+
+// The icon widget sizes its glyph through font-size, not width or height.
+const ICON = {
+	'font-size': { control: 'size', shape: SLIDER },
+	'color': { control: 'primary_color', shape: HEX },
+};
+
+const MAPS = {
+	container: CONTAINER,
+	icon: ICON,
+	heading: HEADING,
+	image: IMAGE,
+	button: BUTTON,
+	'text-editor': HEADING,
+};
+
+/**
+ * Controls added by the Design Bridge plugin, available on every element.
+ * These cover the properties Elementor itself has no control for.
+ */
+const BRIDGE = {
+	'transition-duration': { control: 'dbr_transition_duration', shape: SLIDER },
+	'transition-property': { control: 'dbr_transition_property', shape: STR },
+	'transition-timing-function': { control: 'dbr_transition_timing', shape: STR },
+};
+
+const BRIDGE_TRANSFORM = {
+	tx: 'dbr_translate_x',
+	ty: 'dbr_translate_y',
+	scale: 'dbr_scale',
+	rotate: 'dbr_rotate',
+};
+
+/**
+ * Descendant-hover controls: written on the ancestor that owns the `:hover`,
+ * applying to any child carrying the `dbr-target` class.
+ */
+const BRIDGE_DESC = {
+	'bottom': { control: 'dbr_desc_bottom', shape: SLIDER },
+	'top': { control: 'dbr_desc_top', shape: SLIDER },
+	'left': { control: 'dbr_desc_left', shape: SLIDER },
+	'right': { control: 'dbr_desc_right', shape: SLIDER },
+	'opacity': { control: 'dbr_desc_opacity', shape: 'number' },
+};
+
+const BRIDGE_DESC_TRANSFORM = {
+	tx: 'dbr_desc_translate_x',
+	ty: 'dbr_desc_translate_y',
+	scale: 'dbr_desc_scale',
+	rotate: 'dbr_desc_rotate',
+};
+
+const TARGET_CLASS = 'dbr-target';
+
+/**
+ * FontAwesome class prefixes to the icon libraries Elementor ships.
+ *
+ * `fa-light`, `fa-thin` and `fa-duotone` are FontAwesome *Pro* weights. The
+ * free set Elementor bundles has no glyphs for them, so an icon copied from a
+ * site with a Pro licence renders as nothing at all. Substituting solid keeps
+ * the icon visible; the substitution is reported rather than made quietly,
+ * since it is a visible change to the design.
+ */
+const FA_LIBRARY = {
+	'fas': 'fa-solid', 'fa-solid': 'fa-solid',
+	'far': 'fa-regular', 'fa-regular': 'fa-regular',
+	'fab': 'fa-brands', 'fa-brands': 'fa-brands',
+};
+
+const FA_PRO = {
+	'fal': 'fa-light', 'fa-light': 'fa-light',
+	'fat': 'fa-thin', 'fa-thin': 'fa-thin',
+	'fad': 'fa-duotone', 'fa-duotone': 'fa-duotone',
+};
+
+const FA_PREFIX = { 'fa-solid': 'fas', 'fa-regular': 'far', 'fa-brands': 'fab' };
+
+/**
+ * FontAwesome 6 renamed several glyphs. A target site running FA5, or FA6 with
+ * only part of the set, has no rule for the new name and the icon renders as an
+ * empty box. The older name exists in every version.
+ */
+const FA6_ALIASES = {
+	'fa-arrow-right-long': 'fa-long-arrow-right',
+	'fa-arrow-left-long': 'fa-long-arrow-left',
+	'fa-arrow-up-long': 'fa-long-arrow-up',
+	'fa-arrow-down-long': 'fa-long-arrow-down',
+	'fa-xmark': 'fa-times',
+	'fa-bars-staggered': 'fa-bars',
+};
+
+/**
+ * Inline shapes for the icons a converted section actually uses.
+ *
+ * An icon font only renders if the *target* site loads that font. Sites often
+ * do not: the one under test resolves `.fas` to "Font Awesome 6 Pro" and loads
+ * no stylesheet at all, so every icon renders as an empty box whatever it is
+ * named. A drawn shape carries no such dependency, and it also covers the Pro
+ * weights (`fa-light`, `fa-thin`) that no free icon set contains.
+ *
+ * `currentColor` keeps the icon inheriting its colour, as the font did.
+ */
+const ICON_SVG = {
+	'fa-arrow-right-long': 'M2 12h20M15 5l7 7-7 7',
+	'fa-long-arrow-right': 'M2 12h20M15 5l7 7-7 7',
+	'fa-arrow-right': 'M4 12h16M13 5l7 7-7 7',
+	'fa-arrow-left-long': 'M22 12H2M9 5l-7 7 7 7',
+	'fa-long-arrow-left': 'M22 12H2M9 5l-7 7 7 7',
+	'fa-arrow-left': 'M20 12H4M11 5l-7 7 7 7',
+	'fa-arrow-up': 'M12 20V4M5 11l7-7 7 7',
+	'fa-arrow-down': 'M12 4v16M5 13l7 7 7-7',
+	'fa-angle-right': 'M9 5l7 7-7 7',
+	'fa-angle-left': 'M15 5l-7 7 7 7',
+	'fa-chevron-right': 'M9 5l7 7-7 7',
+	'fa-chevron-left': 'M15 5l-7 7 7 7',
+	'fa-plus': 'M12 4v16M4 12h16',
+	'fa-minus': 'M4 12h16',
+	'fa-check': 'M4 12l5 5L20 6',
+	'fa-xmark': 'M5 5l14 14M19 5L5 19',
+	'fa-times': 'M5 5l14 14M19 5L5 19',
+};
+
+/**
+ * Draw the icon inline, so it does not depend on the target site's fonts.
+ * Returns null when the glyph has no shape here.
+ */
+function iconSvg(node, report) {
+	const classes = node.content?.classes || [];
+	const glyph = classes.find((c) => ICON_SVG[c]);
+	if (!glyph) return null;
+
+	const base = node.layers.find((l) => l.state === 'base' && l.target === 'self');
+	const size = parseLength(base?.props?.['font-size'] || '16px');
+	const px = size ? Math.round(size.size) : 16;
+	const stroke = px <= 20 ? 2 : 1.6;
+
+	report.notes.push(`${node.id}: ${glyph} drawn inline; the target site's icon font is not required`);
+
+	return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" ` +
+		`stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" ` +
+		`stroke-linejoin="round" aria-hidden="true" focusable="false" ` +
+		`style="display:inline-block;vertical-align:middle">` +
+		`<path d="${ICON_SVG[glyph]}"/></svg>`;
+}
+
+/**
+ * Turn a source icon's classes into Elementor's `selected_icon` value.
+ * Returns null when there is no FontAwesome glyph to map.
+ */
+function iconSetting(node, report) {
+	const classes = node.content?.classes || [];
+	if (!classes.length) return null;
+
+	const glyph = classes.find((c) => /^fa-/.test(c) && !FA_LIBRARY[c] && !FA_PRO[c]);
+	if (!glyph) return null;
+
+	let library = null;
+	for (const c of classes) {
+		if (FA_LIBRARY[c]) { library = FA_LIBRARY[c]; break; }
+		if (FA_PRO[c]) {
+			library = 'fa-solid';
+			report.notes.push(
+				`${node.id}: ${FA_PRO[c]} is a FontAwesome Pro weight with no free glyph; using solid`
+			);
+			break;
+		}
+	}
+
+	if (!library) library = 'fa-solid';
+
+	let name = glyph;
+	if (FA6_ALIASES[glyph]) {
+		name = FA6_ALIASES[glyph];
+		report.notes.push(`${node.id}: ${glyph} is FontAwesome 6 only; using ${name}`);
+	}
+
+	return { value: `${FA_PREFIX[library]} ${name}`, library };
+}
+
+/**
+ * Configure the bridge carousel from the slider options the page declared.
+ *
+ * The flag has to land on the node whose *direct children* are the slides.
+ * In Swiper markup that is the wrapper, not the outer element the library is
+ * initialised on, so a carousel node with a single child defers to it.
+ */
+function applyCarousel(node, settings, report) {
+	const params = node.params || {};
+	const breakpoints = params.breakpoints || {};
+
+	// Read slidesPerView per breakpoint, largest wins for desktop.
+	let mobile = 1, tablet = 2, desktop = 3;
+	for (const [width, opts] of Object.entries(breakpoints)) {
+		const w = Number(width);
+		const n = Number(opts?.slidesPerView);
+		if (!Number.isFinite(n)) continue;
+		if (w <= 767) mobile = n;
+		else if (w <= 1024) tablet = n;
+		else desktop = n;
+	}
+
+	Object.assign(settings, {
+		dbr_carousel_enable: 'yes',
+		dbr_carousel_per_view: desktop,
+		dbr_carousel_per_view_tablet: tablet,
+		dbr_carousel_per_view_mobile: mobile,
+		dbr_carousel_loop: params.loop === false ? '' : 'yes',
+		dbr_carousel_arrows: params.navigation === false ? '' : 'yes',
+	});
+
+	if (Number.isFinite(Number(params.speed))) settings.dbr_carousel_speed = Number(params.speed);
+	if (params.autoplay && Number.isFinite(Number(params.autoplay.delay))) {
+		settings.dbr_carousel_autoplay = Number(params.autoplay.delay);
+	}
+
+	report.native += 6;
+	report.notes.push(
+		`${node.id}: carousel enabled — ${desktop}/${tablet}/${mobile} slides per view`
+	);
+}
+
+/**
+ * Find every carousel and decide which node carries its settings.
+ */
+function planCarousels(root, report) {
+	const plan = new Map();
+
+	(function walk(node) {
+		if (node.role === 'component' && node.component === 'carousel') {
+			if (!bridgeEnabled) {
+				report.unsupported.push({
+					node: node.id,
+					reason: 'carousel — needs Design Bridge; emitted as a plain container',
+					detection: node.detection,
+				});
+			} else {
+				const host = carouselHost(node);
+				const settings = {};
+				applyCarousel(node, settings, report);
+				plan.set(host.id, settings);
+				if (host !== node) {
+					report.notes.push(`${node.id}: slides live under ${host.id}; carousel set there`);
+				}
+			}
+		}
+		node.children.forEach(walk);
+	})(root);
+
+	return plan;
+}
+
+/**
+ * The node whose children are the slides.
+ *
+ * Swiper wraps slides one level down, and that wrapper usually carries no
+ * styling of its own, so it survives collapse only because it has siblings or
+ * multiple children.
+ */
+function carouselHost(node) {
+	if (node.children.length === 1 && node.children[0].children.length >= 2) {
+		return node.children[0];
+	}
+	return node;
+}
+
+/**
+ * Decide which ancestor-triggered hover layers the bridge can express.
+ *
+ * The plugin reaches children through a single marker class, so one ancestor
+ * can drive one target group. A second target under the same ancestor keeps
+ * its CSS rule rather than silently stealing the first one's controls.
+ */
+function planDescendantHovers(root, report) {
+	const claimed = new Map();  // triggerId -> targetNodeId
+	const plan = new Map();     // targetNodeId -> { triggerId, settings }
+
+	(function walk(node) {
+		for (const layer of node.layers) {
+			if (layer.state !== 'hover' || layer.target !== 'self' || layer.media) continue;
+			if (!layer.trigger || layer.trigger === 'self') continue;
+
+			const settings = {};
+			let mapped = 0;
+			let unmapped = 0;
+
+			for (const [prop, value] of Object.entries(layer.props)) {
+				const spec = BRIDGE_DESC[prop];
+				if (spec) {
+					const shaped = spec.shape === SLIDER ? slider(value) : parseFloat(value);
+					if (shaped !== null && !Number.isNaN(shaped)) {
+						settings[spec.control] = shaped;
+						mapped++;
+						continue;
+					}
+				}
+				if (prop === 'transform') {
+					const parts = parseTransform(value);
+					if (parts) {
+						for (const [key, control] of Object.entries(BRIDGE_DESC_TRANSFORM)) {
+							if (parts[key] === undefined) continue;
+							if (key === 'scale') settings[control] = { unit: 'px', size: parts.scale, sizes: [] };
+							else if (key === 'rotate') settings[control] = { unit: 'deg', size: parts.rotate, sizes: [] };
+							else {
+								const l = parseLength(parts[key]);
+								if (l) settings[control] = { unit: l.unit, size: l.size, sizes: [] };
+							}
+							mapped++;
+						}
+						continue;
+					}
+				}
+				if (!isNoise(prop, value)) unmapped++;
+			}
+
+			if (!mapped) continue;
+
+			if (claimed.has(layer.trigger)) {
+				report.notes.push(
+					`${node.id}: ancestor ${layer.trigger} already drives ${claimed.get(layer.trigger)}; kept as CSS`
+				);
+				continue;
+			}
+
+			claimed.set(layer.trigger, node.id);
+			plan.set(node.id, { triggerId: layer.trigger, settings, layer, unmapped });
+		}
+		node.children.forEach(walk);
+	})(root);
+
+	return plan;
+}
+
+/**
+ * Split an authored transform into the parts the bridge controls expose.
+ * Returns null for anything else — skew, 3d, matrix — which must stay as CSS
+ * rather than be silently approximated.
+ */
+function parseTransform(value) {
+	if (!value || value === 'none') return null;
+
+	const out = {};
+	const fns = value.matchAll(/([a-zA-Z]+)\(([^)]*)\)/g);
+	for (const [, fn, argsRaw] of fns) {
+		const args = argsRaw.split(',').map((a) => a.trim());
+		switch (fn) {
+			case 'translateY': out.ty = args[0]; break;
+			case 'translateX': out.tx = args[0]; break;
+			case 'translate': out.tx = args[0]; if (args[1]) out.ty = args[1]; break;
+			case 'scale': out.scale = parseFloat(args[0]); break;
+			case 'scaleX': case 'scaleY': out.scale = parseFloat(args[0]); break;
+			case 'rotate': case 'rotateZ': out.rotate = parseFloat(args[0]); break;
+			default: return null; // matrix, skew, 3d: not representable
+		}
+	}
+	return Object.keys(out).length ? out : null;
+}
+
+/** Write transform parts into bridge controls. Returns true when handled. */
+function writeTransform(value, settings, suffix, report) {
+	const parts = parseTransform(value);
+	if (!parts) return false;
+
+	for (const [key, control] of Object.entries(BRIDGE_TRANSFORM)) {
+		if (parts[key] === undefined) continue;
+		const name = control + suffix;
+		if (key === 'scale') settings[name] = { unit: 'px', size: parts.scale, sizes: [] };
+		else if (key === 'rotate') settings[name] = { unit: 'deg', size: parts.rotate, sizes: [] };
+		else {
+			const l = parseLength(parts[key]);
+			if (!l) return false;
+			settings[name] = { unit: l.unit, size: l.size, sizes: [] };
+		}
+		report.native++;
+	}
+	return true;
+}
+
+/* ------------------------------------------------------------------ *
+ * Value shaping                                                       *
+ * ------------------------------------------------------------------ */
+
+// Time and angle units matter as much as lengths: a transition duration of
+// "0.3s" that fails to parse leaves dbr_transition_duration unset, and the
+// dependent property/easing controls are then hidden by their condition.
+// `ms` must precede `s` or it never matches.
+const LEN = /^(-?\d*\.?\d+)(px|em|rem|%|vh|vw|ms|s|deg)?$/;
+
+function parseLength(value) {
+	const m = LEN.exec(String(value).trim());
+	if (!m) return null;
+	return { size: parseFloat(m[1]), unit: m[2] || 'px' };
+}
+
+function slider(value) {
+	const l = parseLength(value);
+	if (!l) return null;
+	return { unit: l.unit, size: l.size, sizes: [] };
+}
+
+/** Build a dimensions object from four longhand sides. */
+function dimensions(props, prefix, suffix = '') {
+	const side = (s) => {
+		const raw = props[`${prefix}-${s}${suffix}`];
+		const l = raw != null ? parseLength(raw) : null;
+		return l ? { v: String(l.size), u: l.unit } : null;
+	};
+	const top = side('top');
+	const right = side('right');
+	const bottom = side('bottom');
+	const left = side('left');
+	if (!top && !right && !bottom && !left) return null;
+
+	const unit = (top || right || bottom || left).u;
+	const vals = [top, right, bottom, left].map((x) => (x ? x.v : '0'));
+	return {
+		unit,
+		top: vals[0], right: vals[1], bottom: vals[2], left: vals[3],
+		isLinked: vals.every((v) => v === vals[0]),
+	};
+}
+
+/** border-radius longhands are corner-named, not side-named. */
+function radiusDimensions(props) {
+	const corner = (c) => {
+		const l = props[`border-${c}-radius`] != null ? parseLength(props[`border-${c}-radius`]) : null;
+		return l ? String(l.size) : null;
+	};
+	const tl = corner('top-left'), tr = corner('top-right');
+	const br = corner('bottom-right'), bl = corner('bottom-left');
+	if (!tl && !tr && !br && !bl) return null;
+	const unit = parseLength(props['border-top-left-radius'] || '0px')?.unit || 'px';
+	const vals = [tl || '0', tr || '0', br || '0', bl || '0'];
+	return { unit, top: vals[0], right: vals[1], bottom: vals[2], left: vals[3], isLinked: vals.every((v) => v === vals[0]) };
+}
+
+/**
+ * Elementor stores a shadow as parts, not a CSS string.
+ * Verified shape: { horizontal, vertical, blur, spread, color }
+ * Computed style writes the colour first: "rgba(0,0,0,.1) 0px 8px 16px 0px".
+ */
+function boxShadow(value) {
+	if (!value || value === 'none') return null;
+	if (value.includes(',') && /\)\s*[\d-]/.test(value) === false) return null; // multiple shadows: keep as CSS
+
+	const colorMatch = /(rgba?\([^)]*\)|#[0-9a-f]{3,8})/i.exec(value);
+	const color = colorMatch ? colorMatch[1] : 'rgba(0,0,0,0.5)';
+	const nums = value.replace(color, '').match(/-?\d*\.?\d+px/g) || [];
+	if (nums.length < 2) return null;
+
+	const n = (i) => (nums[i] === undefined ? 0 : parseFloat(nums[i]));
+	return { horizontal: n(0), vertical: n(1), blur: n(2), spread: n(3), color };
+}
+
+/** Border is three separate controls: style, width dimensions, colour. */
+function borderSettings(props, prefix = '') {
+	const out = {};
+	const style = props['border-top-style'] || props['border-style'];
+	if (style && style !== 'none') out[`${prefix}border_border`] = style;
+
+	const width = dimensions(props, 'border', '-width');
+	if (width && !['0', '0px'].includes(width.top)) out[`${prefix}border_width`] = width;
+
+	const color = props['border-top-color'] || props['border-color'];
+	if (color && !isTransparent(color)) out[`${prefix}border_color`] = rgbToHex(color);
+
+	return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Elementor addresses breakpoints by control-name suffix, verified against
+ * authored templates: `width_mobile`, `typography_font_size_mobile`.
+ * Defaults are mobile <= 767 and tablet <= 1024.
+ */
+function breakpointSuffix(media) {
+	if (!media) return '';
+	if (media.max_width !== undefined) {
+		if (media.max_width <= 767) return '_mobile';
+		if (media.max_width <= 1024) return '_tablet';
+	}
+	return null; // min-width rules describe desktop, already the base
+}
+
+function isTransparent(color) {
+	return !color || color === 'transparent' || /rgba\([^)]*,\s*0\s*\)$/.test(color);
+}
+
+function rgbToHex(color) {
+	const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,/\s]+([\d.]+))?/.exec(color || '');
+	if (!m) return color && color.startsWith('#') ? color : null;
+	const [r, g, b] = [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0'));
+	const a = m[4] === undefined ? 1 : parseFloat(m[4]);
+	// Elementor accepts 8-digit hex for alpha.
+	const alpha = a >= 1 ? '' : Math.round(a * 255).toString(16).padStart(2, '0');
+	return `#${r}${g}${b}${alpha}`;
+}
+
+/* ------------------------------------------------------------------ *
+ * Emit                                                                *
+ * ------------------------------------------------------------------ */
+
+let seq = 0;
+const nextId = () => (++seq).toString(16).padStart(7, '0').slice(-7);
+
+let CLASS_PREFIX = 'h2e';
+
+/**
+ * Class names must be unique per conversion.
+ *
+ * Sequential names alone (h2e-n002) collide across sections: a stylesheet from
+ * an earlier conversion still installed on the site will style an unrelated
+ * element in a later one. A short digest of the source keeps them apart.
+ */
+function conversionPrefix(ir) {
+	// The test harness serves from an ephemeral port, so the origin is not
+	// stable between runs. Seed from the path and selector, which are.
+	let path = ir?.meta?.source_url || '';
+	try {
+		path = new URL(path).pathname;
+	} catch { /* not a URL: use as-is */ }
+	const seed = `${path}|${ir?.meta?.selection || ''}`;
+	let h = 0x811c9dc5;
+	for (let i = 0; i < seed.length; i++) {
+		h ^= seed.charCodeAt(i);
+		h = Math.imul(h, 0x01000193) >>> 0;
+	}
+	return 'h2e' + h.toString(36).slice(0, 4);
+}
+
+export function emit(ir, options = {}) {
+	seq = 0;
+	initials = ir.initials || {};
+	tokens = ir.tokens || {};
+	CLASS_PREFIX = options.prefix || conversionPrefix(ir);
+	// Bridge controls need the Design Bridge plugin installed on the target.
+	bridgeEnabled = options.bridge !== false;
+	const report = { native: 0, css: 0, collapsed: 0, unsupported: [], notes: [] };
+	const cssRules = [];
+
+	// Source markup nests far deeper than Elementor needs; drop the wrappers
+	// that carry no design before anything is written.
+	const { root, removed, emptied } = options.collapse === false
+		? { root: ir.root, removed: 0, emptied: 0 }
+		: collapse(ir);
+	report.collapsed = removed + emptied;
+
+	// Ancestor-triggered hover: the controls live on the ancestor, the marker
+	// class on the child, so both ends must be known before either is written.
+	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
+	carouselPlan = planCarousels(root, report);
+
+	const elements = [convertNode(root, ir, report, cssRules, options)];
+
+	// Ancestor-triggered hover only survives because the IR carries `trigger`;
+	// it becomes a descendant rule scoped to the triggering node's class.
+	const stylesheet = cssRules.join('\n');
+
+	return {
+		clipboard: { type: 'elementor', siteurl: options.siteurl || '', elements },
+		stylesheet,
+		report,
+	};
+}
+
+function widgetFor(node) {
+	switch (node.role) {
+		case 'text': {
+			const len = (node.content?.text || '').length;
+			return len > 120 ? 'text-editor' : 'heading';
+		}
+		case 'media': return 'image';
+		case 'link': return looksLikeButton(node) ? 'button' : 'heading';
+		case 'icon': return 'icon';
+		case 'list': return 'text-editor';
+		default: return null; // box / component -> container
+	}
+}
+
+/**
+ * Distinguish a call-to-action from an ordinary text link.
+ *
+ * Emitting every `<a>` as a Button widget makes plain card titles inherit the
+ * theme's button styling — filled, padded and coloured — which is nothing like
+ * the source. A link only becomes a button when it is painted like one.
+ */
+function looksLikeButton(node) {
+	const base = node.layers.find((l) => l.state === 'base' && l.target === 'self');
+	if (!base) return false;
+
+	const authored = new Set(base.authored || []);
+	const p = base.props;
+
+	if (authored.has('background-color') && !isTransparent(p['background-color'])) return true;
+
+	const borderWidth = parseLength(p['border-top-width'] || '0px');
+	if (authored.has('border-top-width') && borderWidth && borderWidth.size > 0) return true;
+
+	const padY = parseLength(p['padding-top'] || '0px');
+	const display = p.display || '';
+	if (padY && padY.size >= 6 && display !== 'inline') return true;
+
+	return false;
+}
+
+/**
+ * Carry the source's layout direction onto the container.
+ *
+ * An Elementor container stacks its children in a column by default. A source
+ * element whose children flowed inline — a link holding a label beside its
+ * arrow — therefore comes out with the label on one line and the icon beneath
+ * it, which is both wrong and much taller than the original.
+ */
+function applyFlowDirection(base, settings) {
+	if (settings.flex_direction) return; // authored value already won
+	const display = String(base?.props?.display || '');
+
+	if (display.includes('flex')) {
+		const dir = String(base.props['flex-direction'] || 'row');
+		settings.flex_direction = dir.startsWith('column') ? 'column' : 'row';
+		return;
+	}
+
+	// Inline and inline-block elements lay their children out horizontally.
+	if (display.includes('inline')) {
+		settings.flex_direction = 'row';
+		settings.flex_align_items = 'center';
+		// An Elementor container fills its parent. An inline element was only
+		// as wide as its content, so a button ends up spanning the whole card.
+		settings.content_width = 'full';
+		settings.width = { unit: 'custom', size: '', sizes: [] };
+		settings._element_width = 'initial';
+		settings._element_custom_width = { unit: 'px', size: '', sizes: [] };
+		settings.flex_align_self = 'flex-start';
+	}
+}
+
+function baseLayerOf(node) {
+	return node.layers.find((l) => l.state === 'base' && l.target === 'self');
+}
+
+function convertNode(node, ir, report, cssRules, options) {
+	const cls = `${CLASS_PREFIX}-${node.id.replace('_', '')}`;
+	let widgetType = widgetFor(node);
+
+	// Decided before styling, because a replaced icon must not contribute its
+	// captured rules: the drawn shape stands in for the element entirely.
+	const iconShape = widgetType === 'icon' ? iconSvg(node, report) : null;
+	const replacedBySvg = !!iconShape;
+	if (replacedBySvg) widgetType = 'html';
+	const settings = {};
+
+	if (carouselPlan.has(node.id)) {
+		Object.assign(settings, carouselPlan.get(node.id));
+	}
+
+	const base = baseLayerOf(node);
+	if (base && !replacedBySvg) {
+		applyLayer(node, base, widgetType, settings, cls, report, cssRules);
+	}
+
+	// conditional layers: hover, breakpoints, pseudo-elements
+	for (const layer of node.layers) {
+		if (layer === base || replacedBySvg) continue;
+		// A breakpoint layer can often become a responsive control rather than
+		// a @media block, which keeps it editable in the panel.
+		if (layer.media && layer.state === 'base' && layer.target === 'self') {
+			const remaining = applyResponsive(layer, widgetType, settings, report);
+			if (!remaining) continue;
+		}
+		applyConditional(node, layer, cls, report, cssRules, settings);
+	}
+
+	// content
+	if (widgetType === 'heading') {
+		settings.title = node.content?.html || node.content?.text || '';
+		if (node.tag.match(/^h[1-6]$/)) settings.header_size = node.tag;
+	} else if (widgetType === 'text-editor') {
+		settings.editor = node.content?.html
+			? `<p>${node.content.html}</p>`
+			: `<p>${node.content?.text || ''}</p>`;
+	} else if (widgetType === 'image') {
+		const asset = ir.assets[node.asset];
+		settings.image = asset?.local_id
+			? { id: asset.local_id, url: asset.src }
+			: { url: asset?.src || '', id: '' };
+		if (node.content?.alt) settings.image_alt = node.content.alt;
+	} else if (widgetType === 'button') {
+		settings.text = node.content?.text || '';
+		if (node.content?.href) settings.link = { url: node.content.href, is_external: node.content.target === '_blank' };
+	} else if (widgetType === 'icon') {
+		const icon = iconSetting(node, report);
+		if (icon) {
+			settings.selected_icon = icon;
+			settings.view = 'default';
+			report.native++;
+		} else {
+			// An inline SVG or an unrecognised icon font: an empty icon widget
+			// would render nothing at all, so say so rather than ship a blank.
+			report.unsupported.push({
+				node: node.id,
+				reason: node.content?.svg ? 'inline SVG icon — no FontAwesome equivalent' : 'unrecognised icon classes',
+			});
+		}
+	} else if (widgetType === 'html' && iconShape) {
+		settings.html = iconShape;
+		report.native++;
+	}
+
+	// Containers and widgets name this control differently: container.php uses
+	// `css_classes`, common-base.php uses `_css_classes`. Using the widget form
+	// on a container is accepted silently and then ignored, so the class never
+	// reaches the DOM and every rule scoped to it misses.
+	const classKey = widgetType ? '_css_classes' : 'css_classes';
+	const classes = [settings[classKey], cls];
+
+	// This node is the target of an ancestor's hover: mark it.
+	if (descendantPlan.has(node.id)) classes.push(TARGET_CLASS);
+
+	// This node is the ancestor driving one: give it the controls.
+	for (const [targetId, entry] of descendantPlan) {
+		if (entry.triggerId !== node.id) continue;
+		Object.assign(settings, entry.settings);
+		report.native += Object.keys(entry.settings).length;
+		report.notes.push(`${node.id} drives ${targetId} on hover via ${TARGET_CLASS}`);
+	}
+
+	settings[classKey] = classes.filter(Boolean).join(' ');
+
+	const el = {
+		id: nextId(),
+		settings,
+		elements: node.children.map((c) => convertNode(c, ir, report, cssRules, options)),
+	};
+
+	if (widgetType) {
+		el.elType = 'widget';
+		el.widgetType = widgetType;
+		el.elements = []; // widgets take no children
+		// A widget with children in the source loses them; say so.
+		if (node.children.length) {
+			report.unsupported.push({
+				node: node.id,
+				reason: `${widgetType} cannot hold ${node.children.length} child node(s)`,
+			});
+		}
+	} else {
+		el.elType = 'container';
+		el.isInner = true;
+		applyFlowDirection(base, settings);
+
+		// An Elementor container spaces its children by a default gap taken from
+		// the kit, so the gap must always be stated. Forcing zero is wrong where
+		// the source used a real gap, so read what the source actually resolved
+		// to: `normal` and block layout both mean no gap.
+		if (settings.flex_gap === undefined) {
+			const rowGap = parseLength(base?.props?.['row-gap'] || '');
+			const colGap = parseLength(base?.props?.['column-gap'] || '');
+			const row = rowGap ? rowGap.size : 0;
+			const col = colGap ? colGap.size : 0;
+			settings.flex_gap = {
+				size: row,
+				row: String(row),
+				column: String(col),
+				unit: (rowGap || colGap || { unit: 'px' }).unit,
+			};
+		}
+		// Elementor gives inner containers 10px padding unless told otherwise.
+		if (!('padding' in settings)) {
+			settings.padding = { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true };
+		}
+	}
+
+	return el;
+}
+
+/**
+ * Rung 1 for the base layer: write what a native control can express, and
+ * hand the rest to rung 3.
+ */
+function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
+	const map = MAPS[widgetType || 'container'] || {};
+	const authored = new Set(layer.authored || Object.keys(layer.props));
+	const handled = new Set();
+	const props = layer.props;
+
+	const write = (spec, value) => {
+		if (value === null || value === undefined) return false;
+		settings[spec.control] = value;
+		if (spec.needs) Object.assign(settings, spec.needs);
+		if (spec.group === 'typography') settings.typography_typography = 'custom';
+		report.native++;
+		return true;
+	};
+
+	// composite properties first, so their longhands are not re-emitted as CSS
+	const composite = [
+		{ key: 'padding', build: () => dimensions(props, 'padding'), sides: sideNames('padding') },
+		{ key: 'margin', build: () => dimensions(props, 'margin'), sides: sideNames('margin') },
+		{ key: 'border-radius', build: () => radiusDimensions(props), sides: cornerNames() },
+	];
+
+	for (const c of composite) {
+		const spec = map[c.key] || UNIVERSAL[c.key];
+		if (!spec) continue;
+		if (!c.sides.some((s) => authored.has(s))) continue;
+
+		// A dimensions control holds numbers only. `margin: 0 auto` — the way a
+		// section is centred — would be written as zeros, which both loses the
+		// centring and blocks the CSS fallback that could have expressed it.
+		if (c.sides.some((s) => String(props[s]).trim() === 'auto')) continue;
+
+		if (write(spec, c.build())) c.sides.forEach((s) => handled.add(s));
+	}
+
+	// Border is three controls driven by several longhands, so it does not fit
+	// the one-property-one-control loop below.
+	const borderProps = ['border-top-style', 'border-top-width', 'border-top-color'];
+	if (borderProps.some((p) => authored.has(p))) {
+		const border = borderSettings(props);
+		if (border) {
+			Object.assign(settings, border);
+			report.native += Object.keys(border).length;
+			for (const side of ['top', 'right', 'bottom', 'left']) {
+				for (const part of ['style', 'width', 'color']) handled.add(`border-${side}-${part}`);
+			}
+		}
+	}
+
+	// Transform is one property but four controls, so it sits outside the loop.
+	if (bridgeEnabled && authored.has('transform') && writeTransform(props.transform, settings, '', report)) {
+		handled.add('transform');
+	}
+
+	for (const prop of authored) {
+		if (handled.has(prop)) continue;
+		const spec = map[prop] || (bridgeEnabled ? BRIDGE[prop] : null) || UNIVERSAL[prop];
+		const value = props[prop];
+		if (!spec) continue;
+
+		let shaped = null;
+		switch (spec.shape) {
+			case HEX: shaped = isTransparent(value) ? null : rgbToHex(value); break;
+			case SLIDER: shaped = slider(value); break;
+			case STR: shaped = value; break;
+			case 'family': shaped = String(value).split(',')[0].replace(/["']/g, '').trim(); break;
+			case 'number': shaped = /^-?\d+$/.test(value) ? Number(value) : null; break;
+			case 'gap': {
+				// Verified against an authored kit: the flex gap control stores
+				// column and row as strings beside the size, not a `sizes` array.
+				const l = parseLength(String(value).split(' ')[0]);
+				shaped = l
+					? { size: l.size, column: String(l.size), row: String(l.size), unit: l.unit }
+					: null;
+				break;
+			}
+			case 'box_shadow': {
+				shaped = boxShadow(value);
+				// The group needs its type flag set or the value is ignored.
+				if (shaped) settings[spec.control.replace(/_box_shadow$/, '_box_shadow_type')] = 'yes';
+				break;
+			}
+			default: shaped = null;
+		}
+
+		if (shaped !== null && write(spec, shaped)) handled.add(prop);
+	}
+
+	// A control Elementor gates behind another one is accepted and ignored when
+	// its gate is unset, so it must not be written alone. Emitting it as CSS
+	// instead keeps the appearance correct.
+	for (const [prop, spec] of Object.entries(map)) {
+		if (!spec.requires) continue;
+		if (settings[spec.control] === undefined) continue;
+		if (settings[spec.requires] !== undefined) continue;
+		delete settings[spec.control];
+		report.native--;
+		handled.delete(prop);
+	}
+
+	// rung 3
+	const leftover = [...authored].filter((p) => !handled.has(p) && !isNoise(p, props[p]));
+	if (leftover.length) {
+		const text = rule(`.${cls}`, leftover, props, !widgetType);
+		push(cssRules, text);
+		report.css += countDeclarations(text);
+	}
+}
+
+/**
+ * Write a breakpoint layer into responsive controls where one exists.
+ * Returns true if anything is left over and still needs a @media rule.
+ */
+function applyResponsive(layer, widgetType, settings, report) {
+	const suffix = breakpointSuffix(layer.media);
+	if (suffix === null || suffix === '') return true; // desktop, or unmappable
+
+	const map = MAPS[widgetType || 'container'] || {};
+	const props = layer.props;
+	let leftover = false;
+
+	for (const prop of Object.keys(props)) {
+		const spec = map[prop];
+		if (!spec) {
+			if (!isNoise(prop, props[prop])) leftover = true;
+			continue;
+		}
+
+		let shaped = null;
+		if (spec.shape === SLIDER) shaped = slider(props[prop]);
+		else if (spec.shape === STR) shaped = props[prop];
+		else if (spec.shape === HEX) shaped = isTransparent(props[prop]) ? null : rgbToHex(props[prop]);
+
+		if (shaped === null) {
+			leftover = true;
+			continue;
+		}
+
+		settings[spec.control + suffix] = shaped;
+		if (spec.group === 'typography') settings.typography_typography = 'custom';
+		report.native++;
+	}
+
+	return leftover;
+}
+
+/** Conditional layers go straight to rung 3 in v1, correctly scoped. */
+function applyConditional(node, layer, cls, report, cssRules, settings) {
+	const props = layer.props;
+	const consumed = new Set();
+
+	// Self-triggered hover maps to the bridge's hover controls. Ancestor-
+	// triggered hover cannot: those controls emit `{{WRAPPER}}:hover`, which
+	// only ever describes the element hovering itself, so it stays as CSS.
+	// Handled by the descendant-hover plan; emitting it again would duplicate.
+	const planned = descendantPlan.get(node.id);
+	if (planned && planned.layer === layer) return;
+
+	if (bridgeEnabled && settings && layer.state === 'hover' && layer.trigger === 'self' && layer.target === 'self' && !layer.media) {
+		if (props.transform && writeTransform(props.transform, settings, '_hover', report)) {
+			consumed.add('transform');
+		}
+	}
+
+	// A state layer holds only what its rule authored, so every declaration in
+	// it is a deliberate change. Filtering "noise" values here would discard
+	// `bottom: 0` — the endpoint of a slide-in whose resting value is -100%.
+	// A pseudo-element carries the start state of an effect: a sweep rests at
+	// `height: 0; opacity: 1` and grows while it fades. Those read as noise and
+	// as an initial value, so filtering them leaves a panel that never animates
+	// and simply covers what is beneath it.
+	// A pseudo-element that is actually drawn carries the start state of an
+	// effect: a sweep rests at `height: 0; opacity: 1` and grows while it fades.
+	// Those read as noise and as an initial value, so filtering them leaves a
+	// panel that never animates and simply covers what is beneath it.
+	//
+	// A pseudo-element with no `content` is not drawn at all — every element on
+	// the page has a pair from `*::before, *::after { box-sizing: border-box }`
+	// — so those keep the ordinary filtering.
+	const drawnPseudo = layer.target !== 'self' && props.content && props.content !== 'none';
+	const isState = layer.state !== 'base';
+
+	// Only the properties an effect actually animates are exempt. Exempting the
+	// whole layer floods the rule with shorthand-expansion residue.
+	const ANIMATED = new Set(['height', 'width', 'opacity', 'top', 'right', 'bottom', 'left', 'content']);
+
+	// Pseudo layers carry a full computed style; `authored` is the index into
+	// the handful of properties someone actually wrote.
+	const candidates = (layer.authored || Object.keys(props)).filter((p) => !consumed.has(p));
+	let names = candidates.filter(
+		(p) => isState || (drawnPseudo && ANIMATED.has(p)) || !isNoise(p, props[p])
+	);
+
+	// A glyph from an icon font cannot render on a site without that font.
+	if (layer.target !== 'self' && isIconGlyph(props)) {
+		names = names.filter((p) => p !== 'content' && p !== 'font-family');
+		report.notes.push(`${node.id}: dropped an icon-font glyph on ${layer.target}; it has no font to render with`);
+	}
+	if (!names.length) return;
+
+	// A pseudo-element keeps its suffix in every state, or the rule lands on the
+	// element itself and the effect paints over the content instead of beside it.
+	const pseudo = layer.target === 'self' ? '' : layer.target;
+
+	let selector;
+	if (layer.state === 'base') {
+		selector = `.${cls}${pseudo}`;
+	} else if (layer.trigger === 'self') {
+		selector = `.${cls}:${layer.state}${pseudo}`;
+	} else if (layer.trigger) {
+		// the case every other converter drops
+		const triggerCls = `${CLASS_PREFIX}-${layer.trigger.replace('_', '')}`;
+		selector = `.${triggerCls}:${layer.state} .${cls}${pseudo}`;
+	} else {
+		selector = `.${cls}${pseudo}`;
+	}
+
+	// The height denylist guards a container's own box from being pinned to a
+	// measured value. A pseudo-element or a hover state is different: there the
+	// height is the effect itself — a sweep grows from 0 to 100% — so stripping
+	// it leaves a panel with no animation sitting over the image.
+	const ownBox = layer.state === 'base' && layer.target === 'self';
+	let text = rule(selector, names, props, ownBox && !widgetFor(node));
+	if (layer.media) {
+		const cond = [
+			layer.media.min_width ? `(min-width: ${layer.media.min_width}px)` : null,
+			layer.media.max_width ? `(max-width: ${layer.media.max_width}px)` : null,
+		].filter(Boolean).join(' and ');
+		text = `@media ${cond} {\n${text}\n}`;
+	}
+
+	push(cssRules, text);
+	report.css += countDeclarations(text);
+}
+
+/**
+ * Drop longhands whose feature is switched off by a master property.
+ *
+ * `a { text-decoration: none }` expands to four longhands; three of them
+ * describe a decoration that is not drawn. Across a page of links this residue
+ * was 39% of the emitted stylesheet.
+ */
+const DEPENDENTS = [
+	{ master: 'text-decoration-line', off: ['none'], drop: ['text-decoration-color', 'text-decoration-style', 'text-decoration-thickness'] },
+	// `outline: none` expands to `outline-style: initial`, not `none`.
+	{ master: 'outline-style', off: ['none', 'initial'], drop: ['outline-color', 'outline-width', 'outline-offset'] },
+	{ master: 'outline-width', off: ['0px', '0'], drop: ['outline-color', 'outline-style', 'outline-offset'] },
+	{ master: 'background-image', off: ['none'], drop: ['background-position-x', 'background-position-y', 'background-size', 'background-repeat', 'background-attachment', 'background-origin', 'background-clip'] },
+	{ master: 'transition-duration', off: ['0s', '0'], drop: ['transition-timing-function', 'transition-delay', 'transition-property', 'transition-behavior'] },
+	...['top', 'right', 'bottom', 'left'].map((side) => ({
+		master: `border-${side}-style`,
+		off: ['none'],
+		drop: [`border-${side}-color`, `border-${side}-width`],
+	})),
+];
+
+function elide(names, props) {
+	const dead = new Set();
+	for (const { master, off, drop } of DEPENDENTS) {
+		const value = props[master];
+		if (value !== undefined && off.includes(String(value).trim())) {
+			drop.forEach((p) => dead.add(p));
+			dead.add(master);
+		}
+	}
+	return dead.size ? names.filter((p) => !dead.has(p)) : names;
+}
+
+/**
+ * A container's height follows from its content.
+ *
+ * Capture records the *used* height in pixels, so a rule like
+ * `.swiper-wrapper { height: 100% }` arrives as `height: 378.609px`. Pinned to
+ * that, a container whose content needs more is clipped by `overflow: hidden`
+ * and the bottom of the card disappears. Images keep their height: theirs is a
+ * real design decision and gates `object-fit`.
+ */
+const CONTAINER_SIZE_DENY = new Set(['height', 'block-size', 'min-height', 'max-height']);
+
+/**
+ * Is this pseudo-element's content an icon-font glyph?
+ *
+ * Icon fonts place their glyphs in the Unicode private use area and select them
+ * with `content: "30b"`. That codepoint means nothing without the font, so on
+ * a site that does not load it the result is an empty box. Dropping it is
+ * strictly better than showing the box.
+ */
+function isIconGlyph(props) {
+	const content = String(props.content || '');
+	const font = String(props['font-family'] || '');
+	if (!/awesome|icomoon|material icons|glyphicon|elementor icons/i.test(font)) return false;
+	return [...content].some((ch) => {
+		const code = ch.codePointAt(0);
+		return code >= 0xe000 && code <= 0xf8ff;
+	});
+}
+
+function rule(selector, names, props, isContainer = false) {
+	props = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, resolveVars(v)]));
+	// A container that clips is a deliberate frame: the source sized it and
+	// hid the overflow so a scaled child stays inside. Dropping its height lets
+	// the frame grow with the child instead of clipping it, and a zoom on hover
+	// spills over its neighbours.
+	const clips = /hidden|clip/.test(String(props['overflow-x'] || props.overflow || ''));
+	if (isContainer && !clips) names = names.filter((p) => !CONTAINER_SIZE_DENY.has(p));
+	names = elide(names, props);
+	if (!names.length) return null;
+	const body = names.map((p) => `\t${p}: ${props[p]};`).join('\n');
+	return `${selector} {\n${body}\n}`;
+}
+
+/** Count what actually reached the stylesheet, after elision. */
+function countDeclarations(text) {
+	return text ? (text.match(/^	[-a-zA-Z]+:/gm) || []).length : 0;
+}
+
+function push(cssRules, text) {
+	if (text) cssRules.push(text);
+}
+
+function sideNames(prefix) {
+	return ['top', 'right', 'bottom', 'left'].map((s) => `${prefix}-${s}`);
+}
+
+function cornerNames() {
+	return ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) => `border-${c}-radius`);
+}
+
+/** Values that carry no intent and would only bloat the stylesheet. */
+const NOISE_VALUES = new Set(['none', 'normal', 'auto', '0px', 'initial', 'rgba(0, 0, 0, 0)']);
+
+// Elementor applies these globally itself, so carrying them over is redundant.
+const REDUNDANT = new Set(['box-sizing']);
+
+let initials = {};
+let tokens = {};
+
+/**
+ * Replace `var(--x)` with the value the source resolved it to.
+ *
+ * A base layer holds computed values, so its variables are already resolved.
+ * A hover or pseudo layer is read from the rule text instead, and carries the
+ * reference verbatim — `var(--title-color)` then means whatever the *target*
+ * site defines, or nothing at all, and the colour silently changes.
+ */
+function resolveVars(value, depth = 0) {
+	const text = String(value);
+	if (depth > 4 || !text.includes('var(')) return text;
+
+	const out = text.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g, (whole, name, fallback) => {
+		const token = tokens[name];
+		if (token) return token;
+		return fallback !== undefined ? fallback.trim() : whole;
+	});
+
+	return out === text ? out : resolveVars(out, depth + 1);
+}
+let bridgeEnabled = true;
+let descendantPlan = new Map();
+let carouselPlan = new Map();
+
+function isNoise(prop, value) {
+	if (prop.startsWith('-webkit-') || prop.startsWith('-moz-')) return true;
+	// `auto` carries no meaning on most properties, but on a margin it is what
+	// centres the element, so it must survive the filter.
+	if (prop.startsWith('margin') && String(value).trim() === 'auto') return false;
+	if (prop.startsWith('--')) return false;
+	if (REDUNDANT.has(prop)) return true;
+	// Shorthand expansion residue: the author wrote `background: #fff` and got
+	// background-repeat/-attachment/-origin/-clip at their initial values too.
+	if (initials[prop] !== undefined && initials[prop] === String(value).trim()) return true;
+	return NOISE_VALUES.has(String(value).trim());
+}
+
+export default emit;
