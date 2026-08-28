@@ -122,22 +122,65 @@ function settle(target, quiet = 1200, cap = 10000) {
 }
 `;
 
+/**
+ * Capture from a page already on the web.
+ *
+ * A local copy is a copy: its scripts may not run, its fonts may not load, and
+ * a saved page can differ from the one visitors see. Reading the live page
+ * removes that gap, and it is what the extension does anyway.
+ */
+export async function captureUrl(url, selector, modulePath, width = 1280) {
+	const browser = await chromium.launch();
+	const page = await browser.newPage({ viewport: { width, height: 900 } });
+
+	await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+
+	// A long page loads its images as it is scrolled. Sweeping to the bottom
+	// and back gives every one of them a chance to start before the section is
+	// measured, so an image below the fold is not captured as an empty box.
+	await page.evaluate(async () => {
+		for (let y = 0; y < document.body.scrollHeight; y += 600) {
+			window.scrollTo(0, y);
+			await new Promise((r) => setTimeout(r, 120));
+		}
+		window.scrollTo(0, 0);
+	});
+	await page.waitForTimeout(1200);
+
+	const ir = await captureSettled(page, selector, modulePath);
+	await browser.close();
+	return ir;
+}
+
 export async function captureIn(root, pagePath, selector, modulePath, width = 1280) {
 	const { server, port } = await serve(root);
 	const browser = await chromium.launch();
-		// Capture and visual comparison must use the same viewport: a width
+	// Capture and visual comparison must use the same viewport: a width
 	// measured at one is simply wrong at another.
 	const page = await browser.newPage({ viewport: { width, height: 900 } });
 
 	await page.goto(`http://127.0.0.1:${port}${pagePath}`, { waitUntil: 'load' });
 
-	// A page shows its final state only once the section has been scrolled to:
-	// counters count up, reveals fade in, lazy images load. Capturing without
-	// scrolling records the state before any of that — a counter reading "0"
-	// where the page shows 300 — and the conversion is faithful to a moment no
-	// visitor ever sees.
+	const ir = await captureSettled(page, selector, modulePath);
+
+	await browser.close();
+	server.close();
+	return ir;
+}
+
+/**
+ * Scroll to the section, wait for it to stop changing, then capture it.
+ *
+ * A page shows its final state only once the section has been scrolled to:
+ * counters count up, reveals fade in, lazy images load. Capturing without
+ * scrolling records the state before any of that — a counter reading "0" where
+ * the page shows 300 — and the conversion is faithful to a moment no visitor
+ * ever sees.
+ */
+async function captureSettled(page, selector, modulePath) {
 	const target = await page.$(selector);
 	if (target) await target.scrollIntoViewIfNeeded();
+
 	await page.evaluate(
 		([sel, source]) => {
 			const el = document.querySelector(sel);
@@ -150,15 +193,11 @@ export async function captureIn(root, pagePath, selector, modulePath, width = 12
 
 	await page.addScriptTag({ content: asClassicScript(modulePath) });
 
-	const ir = await page.evaluate((sel) => {
+	return page.evaluate((sel) => {
 		const el = document.querySelector(sel);
 		if (!el) throw new Error('selector matched nothing: ' + sel);
 		return window.__capture(el, { selection: sel });
 	}, selector);
-
-	await browser.close();
-	server.close();
-	return ir;
 }
 
 export function makeChecker() {

@@ -9,15 +9,24 @@
  * that will actually resolve once pasted.
  */
 
-import { captureIn } from '../test/harness.mjs';
+import { captureIn, captureUrl } from '../test/harness.mjs';
 import { emit } from '../emit/emitter.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [root, pagePath, selector, outName, publicBase] = process.argv.slice(2);
+// Two shapes: a local root plus a page, or a single live URL.
+//   node tools/convert.mjs <root> <page> <selector> <out-name> [public-base]
+//   node tools/convert.mjs <url> <selector> <out-name>
+const args = process.argv.slice(2);
+const live = /^https?:\/\//.test(args[0]);
 
-if (!root || !pagePath || !selector || !outName) {
+const [root, pagePath, selector, outName, publicBase] = live
+	? [args[0], null, args[1], args[2], null]
+	: args;
+
+if (!root || !selector || !outName || (!live && !pagePath)) {
 	console.error('usage: node tools/convert.mjs <root> <page> <selector> <out-name> [public-base-url]');
+	console.error('   or: node tools/convert.mjs <url> <selector> <out-name>');
 	process.exit(1);
 }
 
@@ -27,8 +36,11 @@ const MODULE = new URL('../capture/capture.js', import.meta.url).pathname.replac
 // path may arrive with or without one.
 const page = '/' + String(pagePath).replace(/^.*[\\/]/, '');
 
-const ir = await captureIn(root, page, selector, MODULE);
+const ir = live
+	? await captureUrl(root, selector, MODULE)
+	: await captureIn(root, page, selector, MODULE);
 
+// A live capture already holds absolute URLs; only a local one needs rewriting.
 if (publicBase) {
 	const origin = new URL(ir.meta.source_url).origin;
 	const swap = (s) => (typeof s === 'string' ? s.split(origin).join(publicBase.replace(/\/$/, '')) : s);

@@ -18,15 +18,25 @@ import pixelmatch from 'pixelmatch';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { serve } from '../test/harness.mjs';
 
-const [root, page, selector, liveUrl, liveSelector, widthArg] = process.argv.slice(2);
-if (!root || !page || !selector || !liveUrl || !liveSelector) {
+// Two shapes, matching tools/convert.mjs:
+//   node tools/diff.mjs <root> <page> <selector> <live-url> <live-selector> [width]
+//   node tools/diff.mjs <source-url> <selector> <live-url> <live-selector> [width]
+const argv = process.argv.slice(2);
+const sourceIsUrl = /^https?:/.test(argv[0]);
+
+const [root, page, selector, liveUrl, liveSelector, widthArg] = sourceIsUrl
+	? [argv[0], null, argv[1], argv[2], argv[3], argv[4]]
+	: argv;
+
+if (!root || !selector || !liveUrl || !liveSelector || (!sourceIsUrl && !page)) {
 	console.error('usage: node tools/diff.mjs <source-root> <page> <selector> <live-url> <live-selector> [width]');
+	console.error('   or: node tools/diff.mjs <source-url> <selector> <live-url> <live-selector> [width]');
 	process.exit(1);
 }
 
 // Git Bash rewrites a leading-slash argument into a Windows path, so the page
 // path may arrive with or without one.
-const pagePath = '/' + String(page).replace(/^.*[\\/]/, '');
+const pagePath = sourceIsUrl ? null : '/' + String(page).replace(/^.*[\\/]/, '');
 
 const WIDTH = Number(widthArg) || 1280;
 const OUT = 'out';
@@ -77,15 +87,17 @@ async function shoot(browser, url, sel, file) {
 }
 
 const browser = await chromium.launch();
-const { server, port } = await serve(root);
+// A live source needs no server of its own.
+const { server, port } = sourceIsUrl ? { server: null, port: 0 } : await serve(root);
 
 const srcFile = `${OUT}/diff-source.png`;
 const tgtFile = `${OUT}/diff-target.png`;
 
-const srcBox = await shoot(browser, `http://127.0.0.1:${port}${pagePath}`, selector, srcFile);
+const srcUrl = sourceIsUrl ? root : `http://127.0.0.1:${port}${pagePath}`;
+const srcBox = await shoot(browser, srcUrl, selector, srcFile);
 const tgtBox = await shoot(browser, `${liveUrl}${liveUrl.includes('?') ? '&' : '?'}cb=${Date.now()}`, liveSelector, tgtFile);
 
-server.close();
+if (server) server.close();
 await browser.close();
 
 /* ---- compare ------------------------------------------------------ */

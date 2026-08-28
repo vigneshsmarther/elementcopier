@@ -829,6 +829,14 @@ function applyFlowDirection(base, settings, node) {
 	const display = String(base?.props?.display || '');
 	const inlineLevel = display.startsWith('inline');
 
+	// A boxed container wraps its children in `.e-con-inner`, so a grid laid on
+	// the container itself has exactly one grid item and collapses to a single
+	// column. A full-width container has no wrapper, and the grid reaches the
+	// children it was written for.
+	if (display.includes('grid')) {
+		settings.content_width = 'full';
+	}
+
 	if (!settings.flex_direction) {
 		if (display.includes('flex')) {
 			const dir = String(base.props['flex-direction'] || 'row');
@@ -1538,6 +1546,12 @@ let carouselPlan = new Map();
 
 function isNoise(prop, value) {
 	if (prop.startsWith('-webkit-') || prop.startsWith('-moz-')) return true;
+	// `display: none` is the most consequential declaration there is. Filtering
+	// it because `none` reads as an initial leaves every collapsed panel of an
+	// accordion open at once. Only that value is exempt: exempting the property
+	// emits `display: block` on every container, which beats the flex layout
+	// Elementor gives them and takes the page apart.
+	if (prop === 'display' && String(value).trim() === 'none') return false;
 	// `auto` carries no meaning on most properties, but on a margin it is what
 	// centres the element, so it must survive the filter.
 	if (prop.startsWith('margin') && String(value).trim() === 'auto') return false;

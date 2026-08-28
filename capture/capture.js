@@ -323,7 +323,8 @@ function hasElementChildren(el) {
  */
 const CHROME_CLASSES = [
 	'swiper-button-next', 'swiper-button-prev', 'swiper-pagination', 'swiper-scrollbar',
-	'slick-arrow', 'slick-dots', 'slider-arrow', 'slider-pagination',
+	'swiper-notification', 'slick-arrow', 'slick-dots', 'slick-sr-only',
+	'slider-arrow', 'slider-pagination', 'screen-reader-text', 'sr-only',
 ];
 
 function isIgnorable(el) {
@@ -466,14 +467,31 @@ export function capture(rootEl, options = {}) {
 			}
 			if (child.nodeType !== Node.ELEMENT_NODE) continue;
 
-			// A line break is inline formatting, so it never becomes a node of
-			// its own. When the surrounding text is split into runs it has to
-			// survive somewhere, or a list written as "item<br>item" comes back
-			// as one paragraph and every line after the first moves up.
-			if (splitText && child.tagName.toLowerCase() === 'br') {
+			// Inline formatting never becomes a node of its own — a <span>, a
+			// <strong>, a <br> are part of the run around them. When that run
+			// is split out they have to travel with it, or their text is lost
+			// outright: the "+" in `<div>Question</div><span>+</span>` simply
+			// disappears, and a list written as "item<br>item" comes back as
+			// one paragraph with every line after the first moved up.
+			if (splitText && INLINE_TAGS.has(child.tagName.toLowerCase())) {
+				// An inline element with no text carries nothing to merge. A
+				// library's live-region announcer is exactly that, and folding
+				// it in gives its parent an extra child — enough to stop a
+				// carousel binding to the track it was meant to drive.
+				const tag = child.tagName.toLowerCase();
+				if (tag !== 'br' && !child.textContent.trim()) continue;
+
+				const markup = child.outerHTML;
 				const previous = node.children[node.children.length - 1];
+
 				if (previous && previous.content && typeof previous.content.html === 'string') {
-					previous.content.html += '<br>';
+					previous.content.html += markup;
+					previous.content.text += child.textContent.replace(/\s+/g, ' ');
+				} else {
+					const text = child.textContent.replace(/\s+/g, ' ').trim();
+					const run = textNode(text, el);
+					run.content.html = markup;
+					node.children.push(run);
 				}
 				continue;
 			}
@@ -535,6 +553,9 @@ export function capture(rootEl, options = {}) {
 	 */
 	function authoredProps(el, target = 'self') {
 		const names = new Set();
+		// The cascade-winning declaration for the few properties whose computed
+		// value is a used value, kept so the authored form can replace it.
+		const written = new Map();
 
 		for (const rule of rules) {
 			if (rule.media) continue; // breakpoint layers carry their own props
@@ -551,8 +572,16 @@ export function capture(rootEl, options = {}) {
 				}
 				if (!hit) continue;
 
-				for (const prop of Object.keys(expandDeclarations(rule.cssText, el).props)) {
+				const { props } = expandDeclarations(rule.cssText, el);
+				const rank = { important: false, specificity: specificity(sel), order: rule.order };
+
+				for (const prop of Object.keys(props)) {
 					names.add(prop);
+					if (!AUTHORED_VALUE_PROPS.includes(prop)) continue;
+					const held = written.get(prop);
+					if (!held || cmpCascade(held.rank, rank) <= 0) {
+						written.set(prop, { value: props[prop], rank });
+					}
 				}
 			}
 		}
@@ -560,10 +589,16 @@ export function capture(rootEl, options = {}) {
 		// Inline style outranks every selector.
 		const inline = el.getAttribute('style');
 		if (inline) {
-			for (const prop of Object.keys(expandDeclarations(inline, el).props)) names.add(prop);
+			const { props } = expandDeclarations(inline, el);
+			for (const prop of Object.keys(props)) {
+				names.add(prop);
+				if (AUTHORED_VALUE_PROPS.includes(prop)) {
+					written.set(prop, { value: props[prop], rank: { important: true, specificity: [9, 9, 9], order: 1e9 } });
+				}
+			}
 		}
 
-		return [...names];
+		return { names: [...names], written };
 	}
 
 	function baseLayer(el, isRoot, sliderManaged = false) {
@@ -609,6 +644,13 @@ export function capture(rootEl, options = {}) {
 			}
 		}
 
+		const { names, written } = authoredProps(el);
+
+		// Put the authored form back where the computed value was a used value.
+		for (const [prop, entry] of written) {
+			if (entry.value) props[prop] = entry.value;
+		}
+
 		return {
 			state: 'base',
 			trigger: null,
@@ -617,7 +659,7 @@ export function capture(rootEl, options = {}) {
 			props,
 			// A few longhands (background-position-x/y) are enumerable on
 			// el.style but not on computed style; keep only names with a value.
-			authored: [...authoredProps(el), ...rootExtras]
+			authored: [...names, ...rootExtras]
 				.filter((p) => p in props)
 				.filter((p) => !(sliderManaged && SLIDER_MANAGED.includes(p))),
 			important: [],
@@ -767,6 +809,13 @@ export function capture(rootEl, options = {}) {
 	// element inherits these and declares none of them, so they are lost unless
 	// the rendered value is recorded.
 	const TEXT_INHERITED = ['font-size', 'font-weight', 'font-style'];
+
+	// Properties whose computed value is a *used* value: the browser reports
+	// the pixels it resolved to, not what was written. A grid authored as
+	// `repeat(2, 1fr)` reads back as `499.5px 499.5px`, which pins the layout
+	// to the width it happened to be captured at. The authored form has to come
+	// from the rule that set it.
+	const AUTHORED_VALUE_PROPS = ['grid-template-columns', 'grid-template-rows', 'grid-template-areas'];
 
 	/**
 	 * Record a rendered value as if the source had declared it.
