@@ -450,6 +450,18 @@ export function capture(rootEl, options = {}) {
 			}
 			if (child.nodeType !== Node.ELEMENT_NODE) continue;
 
+			// A line break is inline formatting, so it never becomes a node of
+			// its own. When the surrounding text is split into runs it has to
+			// survive somewhere, or a list written as "item<br>item" comes back
+			// as one paragraph and every line after the first moves up.
+			if (splitText && child.tagName.toLowerCase() === 'br') {
+				const previous = node.children[node.children.length - 1];
+				if (previous && previous.content && typeof previous.content.html === 'string') {
+					previous.content.html += '<br>';
+				}
+				continue;
+			}
+
 			const c = buildTree(child, false, insideSlider || !!comp);
 			if (c) node.children.push(c);
 		}

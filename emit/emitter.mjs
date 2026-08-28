@@ -355,6 +355,28 @@ function carouselHost(node) {
  * can drive one target group. A second target under the same ancestor keeps
  * its CSS rule rather than silently stealing the first one's controls.
  */
+/**
+ * Mark an element that holds nothing but inline runs.
+ *
+ * Such an element has to stay one widget. Splitting a paragraph of "icon,
+ * text, icon, text" into a widget per piece cannot be repaired by layout:
+ * flex items do not share a line box, so a text run wider than the line takes
+ * the whole line and the icon beside it is pushed onto its own. Inline flow is
+ * the only thing that puts them on the same line, and that means keeping the
+ * markup together.
+ */
+function planInlineRuns(root) {
+	const marked = new Set();
+
+	const visit = (node) => {
+		if (allChildrenInline(node)) marked.add(node.id);
+		for (const child of node.children || []) visit(child);
+	};
+	visit(root);
+
+	return marked;
+}
+
 function planDescendantHovers(root, report) {
 	const claimed = new Map();  // triggerId -> targetNodeId
 	const plan = new Map();     // targetNodeId -> { triggerId, settings }
@@ -632,6 +654,7 @@ export function emit(ir, options = {}) {
 	// class on the child, so both ends must be known before either is written.
 	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
 	carouselPlan = planCarousels(root, report);
+	inlineRunPlan = planInlineRuns(root);
 
 	const elements = [convertNode(root, ir, report, cssRules, options)];
 
@@ -694,7 +717,7 @@ function looksLikeButton(node) {
  * arrow — therefore comes out with the label on one line and the icon beneath
  * it, which is both wrong and much taller than the original.
  */
-function applyFlowDirection(base, settings) {
+function applyFlowDirection(base, settings, node) {
 	const display = String(base?.props?.display || '');
 	const inlineLevel = display.startsWith('inline');
 
@@ -702,11 +725,15 @@ function applyFlowDirection(base, settings) {
 		if (display.includes('flex')) {
 			const dir = String(base.props['flex-direction'] || 'row');
 			settings.flex_direction = dir.startsWith('column') ? 'column' : 'row';
-		} else if (inlineLevel) {
+		} else if (inlineLevel || allChildrenInline(node)) {
 			// Inline and inline-block elements lay their children out
-			// horizontally.
+			// horizontally, and so does a block that holds nothing but inline
+			// runs — a paragraph of "icon, text, icon, text" is one flowing
+			// line, not one line per piece. A container stacks its children in
+			// a column by default, which puts every arrow on a line of its own.
 			settings.flex_direction = 'row';
 			settings.flex_align_items = 'center';
+			if (!inlineLevel) settings.flex_wrap = 'wrap';
 		}
 	}
 
@@ -735,8 +762,55 @@ function applyFlowDirection(base, settings) {
 		align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'flex-end' : 'flex-start';
 }
 
+/**
+ * Does this element contain inline runs only?
+ *
+ * Text and inline boxes flow together on one line. Every child has to qualify:
+ * a single block child breaks the line anyway, and forcing a row there would
+ * put siblings beside each other that the source stacked.
+ */
+function allChildrenInline(node) {
+	const children = node?.children || [];
+	if (children.length < 2) return false;
+
+	return children.every((child) => {
+		if (child.role === 'text') return true; // a text run is inline by nature
+		const display = String(baseLayerOf(child)?.props?.display || '');
+		return display.startsWith('inline');
+	});
+}
+
 function baseLayerOf(node) {
 	return node.layers.find((l) => l.state === 'base' && l.target === 'self');
+}
+
+/**
+ * Rebuild an inline run as markup.
+ *
+ * An icon becomes the shape it stands for rather than a font class, because
+ * the target site is not required to load the source's icon font. A text run
+ * keeps whatever markup it carried.
+ */
+function inlineMarkup(node, report) {
+	const parts = [];
+
+	for (const child of node.children) {
+		if (child.role === 'icon') {
+			const svg = iconSvg(child, report);
+			if (!svg) return null; // an icon we cannot draw: leave the tree alone
+			parts.push(svg);
+		} else if (child.role === 'text') {
+			parts.push(child.content?.html || child.content?.text || '');
+		} else {
+			return null;
+		}
+	}
+
+	const html = parts.filter(Boolean).join(' ').trim();
+	if (!html) return null;
+
+	report.notes.push(`${node.id}: kept as one inline run; its pieces share a line box`);
+	return html;
 }
 
 function convertNode(node, ir, report, cssRules, options) {
@@ -749,6 +823,11 @@ function convertNode(node, ir, report, cssRules, options) {
 	const replacedBySvg = !!iconShape;
 	if (replacedBySvg) widgetType = 'html';
 	const settings = {};
+
+	// An element of inline runs stays one widget, so its pieces keep sharing
+	// a line box. Its children are folded into that markup and not converted.
+	const inlineRun = !widgetType && inlineRunPlan.has(node.id) ? inlineMarkup(node, report) : null;
+	if (inlineRun) widgetType = 'html';
 
 	if (carouselPlan.has(node.id)) {
 		Object.assign(settings, carouselPlan.get(node.id));
@@ -802,8 +881,8 @@ function convertNode(node, ir, report, cssRules, options) {
 				reason: node.content?.svg ? 'inline SVG icon — no FontAwesome equivalent' : 'unrecognised icon classes',
 			});
 		}
-	} else if (widgetType === 'html' && iconShape) {
-		settings.html = iconShape;
+	} else if (widgetType === 'html' && (iconShape || inlineRun)) {
+		settings.html = iconShape || inlineRun;
 		report.native++;
 	}
 
@@ -837,8 +916,9 @@ function convertNode(node, ir, report, cssRules, options) {
 		el.elType = 'widget';
 		el.widgetType = widgetType;
 		el.elements = []; // widgets take no children
-		// A widget with children in the source loses them; say so.
-		if (node.children.length) {
+		// A widget with children in the source loses them; say so. An inline
+		// run is the exception: its children are in the markup, not lost.
+		if (node.children.length && !inlineRun) {
 			report.unsupported.push({
 				node: node.id,
 				reason: `${widgetType} cannot hold ${node.children.length} child node(s)`,
@@ -847,7 +927,7 @@ function convertNode(node, ir, report, cssRules, options) {
 	} else {
 		el.elType = 'container';
 		el.isInner = true;
-		applyFlowDirection(base, settings);
+		applyFlowDirection(base, settings, node);
 
 		// An Elementor container spaces its children by a default gap taken from
 		// the kit, so the gap must always be stated. Forcing zero is wrong where
@@ -1248,7 +1328,13 @@ function rule(selector, names, props, isContainer = false) {
 	// the frame grow with the child instead of clipping it, and a zoom on hover
 	// spills over its neighbours.
 	const clips = /hidden|clip/.test(String(props['overflow-x'] || props.overflow || ''));
-	if (isContainer && !clips) names = names.filter((p) => !CONTAINER_SIZE_DENY.has(p));
+	// An absolutely positioned box is out of flow: its height cannot push a
+	// sibling down or clip a parent, so the denylist has nothing to protect.
+	// Dropping it is actively wrong — an overlay sized `height: 100%` and
+	// parked at `bottom: -100%` grows to its content instead, ends up taller
+	// than the card, and the surplus stays visible at rest.
+	const outOfFlow = /absolute|fixed/.test(String(props.position || ''));
+	if (isContainer && !clips && !outOfFlow) names = names.filter((p) => !CONTAINER_SIZE_DENY.has(p));
 	names = elide(names, props);
 	if (!names.length) return null;
 	const body = names.map((p) => `\t${p}: ${props[p]};`).join('\n');
@@ -1303,6 +1389,7 @@ function resolveVars(value, depth = 0) {
 }
 let bridgeEnabled = true;
 let descendantPlan = new Map();
+let inlineRunPlan = new Set();
 let carouselPlan = new Map();
 
 function isNoise(prop, value) {
