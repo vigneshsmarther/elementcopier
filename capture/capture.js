@@ -744,6 +744,11 @@ export function capture(rootEl, options = {}) {
 				for (const prop of Object.keys(props)) {
 					names.add(prop);
 					if (!AUTHORED_VALUE_PROPS.includes(prop)) continue;
+					// `auto` says nothing about size — it defers to something
+					// else. There the used value is the informative one, and
+					// taking the authored word instead loses the height an
+					// image was actually drawn at.
+					if (/^(auto|initial|inherit|unset)$/.test(String(props[prop]).trim())) continue;
 					const held = written.get(prop);
 					if (!held || cmpCascade(held.rank, rank) <= 0) {
 						written.set(prop, { value: props[prop], rank });
@@ -818,11 +823,22 @@ export function capture(rootEl, options = {}) {
 		const { names, written } = authoredProps(el);
 
 		// Put the authored form back where the computed value was a used value.
+		//
 		// Not on the root's own synthesised size: that stands in for the layout
 		// container the selection was lifted out of, and a rule from the page
 		// would describe a width the section no longer sits in.
+		//
+		// And not for an image's own size. A percentage height resolves against
+		// an ancestor with a definite height, and after conversion the image
+		// sits in a widget wrapper that has none — so `height: 100%` silently
+		// becomes `auto` and the image reverts to its natural proportions. The
+		// height it was drawn at is the thing worth keeping.
+		const isImage = el.tagName.toLowerCase() === 'img';
 		for (const [prop, entry] of written) {
-			if (entry.value && !rootExtras.includes(prop)) props[prop] = entry.value;
+			if (!entry.value) continue;
+			if (rootExtras.includes(prop)) continue;
+			if (isImage && (prop === 'width' || prop === 'height')) continue;
+			props[prop] = entry.value;
 		}
 
 		return {

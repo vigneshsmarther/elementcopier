@@ -970,6 +970,16 @@ function pin(settings, control, value) {
 	for (const suffix of BREAKPOINTS) settings[control + suffix] = value;
 }
 
+/** Put a rule inside the breakpoint it belongs to. */
+function mediaWrap(text, media) {
+	if (!text || !media) return text;
+	const condition = [
+		media.min_width ? '(min-width: ' + media.min_width + 'px)' : null,
+		media.max_width ? '(max-width: ' + media.max_width + 'px)' : null,
+	].filter(Boolean).join(' and ');
+	return condition ? '@media ' + condition + ' {' + String.fromCharCode(10) + text + String.fromCharCode(10) + '}' : text;
+}
+
 function widgetFor(node) {
 	switch (node.role) {
 		case 'text': {
@@ -1565,19 +1575,12 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	// height is the effect itself — a sweep grows from 0 to 100% — so stripping
 	// it leaves a panel with no animation sitting over the image.
 	const ownBox = layer.state === 'base' && layer.target === 'self';
-	let text = rule(selector, names, emitProps, ownBox && !widgetFor(node));
-	if (layer.media) {
-		const cond = [
-			layer.media.min_width ? `(min-width: ${layer.media.min_width}px)` : null,
-			layer.media.max_width ? `(max-width: ${layer.media.max_width}px)` : null,
-		].filter(Boolean).join(' and ');
-		text = `@media ${cond} {\n${text}\n}`;
-	}
+	const text = mediaWrap(rule(selector, names, emitProps, ownBox && !widgetFor(node)), layer.media);
 
 	push(cssRules, text);
 	report.css += countDeclarations(text);
 
-	inheritDown(node, selector, names, props, report, cssRules);
+	inheritDown(node, selector, names, props, report, cssRules, layer.media);
 }
 
 /**
@@ -1598,7 +1601,7 @@ const INHERITED_RESET = ['color', 'text-align'];
  * the ones that were inheriting. A child with a value of its own kept it in
  * the source too, in every state.
  */
-function inheritDown(node, selector, names, props, report, cssRules) {
+function inheritDown(node, selector, names, props, report, cssRules, media) {
 	const carried = INHERITED_RESET.filter((p) => names.includes(p) && props[p]);
 	if (!carried.length) return;
 
@@ -1626,7 +1629,10 @@ function inheritDown(node, selector, names, props, report, cssRules) {
 		visit(node);
 
 		if (!targets.length) continue;
-		const text = rule(targets.join(',\n'), [prop], { [prop]: props[prop] });
+		// The rule belongs to the same breakpoint as the layer it came from.
+		// Emitted bare, a value measured on a phone applies at every width, and
+		// its extra class outranks the desktop rule it was meant to sit under.
+		const text = mediaWrap(rule(targets.join(',\n'), [prop], { [prop]: props[prop] }), media);
 		push(cssRules, text);
 		report.css += countDeclarations(text);
 	}
