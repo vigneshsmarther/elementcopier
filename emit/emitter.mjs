@@ -273,16 +273,30 @@ function applyCarousel(node, settings, report) {
 	const params = node.params || {};
 	const breakpoints = params.breakpoints || {};
 
-	// Read slidesPerView per breakpoint, largest wins for desktop.
-	let mobile = 1, tablet = 2, desktop = 3;
-	for (const [width, opts] of Object.entries(breakpoints)) {
-		const w = Number(width);
-		const n = Number(opts?.slidesPerView);
-		if (!Number.isFinite(n)) continue;
-		if (w <= 767) mobile = n;
-		else if (w <= 1024) tablet = n;
-		else desktop = n;
-	}
+	// A breakpoint applies from its width upwards, so the value in force at a
+	// given width is the widest breakpoint at or below it — not the last one
+	// listed. Taking the last gave a carousel written as 3-up at 1200 and 4-up
+	// at 1400 four slides at every desktop width.
+	//
+	// The width that decides the desktop value is the one the design was
+	// captured at, because that is the layout being reproduced.
+	const perView = (reference, fallback) => {
+		let best = null;
+		for (const [width, opts] of Object.entries(breakpoints)) {
+			const w = Number(width);
+			const n = Number(opts?.slidesPerView);
+			if (!Number.isFinite(n) || !Number.isFinite(w) || w > reference) continue;
+			if (!best || w > best.w) best = { w, n };
+		}
+		return best ? best.n : fallback;
+	};
+
+	// Each band is read at the width where it starts, since that is the width
+	// the whole band renders at in the target: the plugin's tablet rule runs
+	// from 768 up, so 768 is the value it should carry.
+	const mobile = perView(767, 1);
+	const tablet = perView(768, 2);
+	const desktop = perView(captureWidth, 3);
 
 	Object.assign(settings, {
 		dbr_carousel_enable: 'yes',
@@ -653,6 +667,7 @@ export function emit(ir, options = {}) {
 	// Ancestor-triggered hover: the controls live on the ancestor, the marker
 	// class on the child, so both ends must be known before either is written.
 	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
+	captureWidth = Number(ir.meta?.viewport?.width) || 1280;
 	carouselPlan = planCarousels(root, report);
 	inlineRunPlan = planInlineRuns(root);
 
@@ -662,6 +677,7 @@ export function emit(ir, options = {}) {
 	// declaration the browser accepts and ignores. The rules go in front of
 	// the selectors that use them, and only the ones actually referenced.
 	const keyframes = emitKeyframes(ir, cssRules, report);
+	reportUnloadedFonts(ir, report);
 
 	// Ancestor-triggered hover only survives because the IR carries `trigger`;
 	// it becomes a descendant rule scoped to the triggering node's class.
@@ -720,6 +736,45 @@ function emitKeyframes(ir, cssRules, report) {
 	}
 
 	return out;
+}
+
+/** Families the browser resolves without a web font being loaded. */
+const GENERIC_FAMILIES = new Set([
+	'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui',
+	'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'inherit', 'initial',
+]);
+
+/**
+ * Name the fonts the source page asks for but never loads.
+ *
+ * Such a declaration renders in whatever the visitor's machine supplies, which
+ * differs from machine to machine and from the target site — one that does
+ * load the font renders the same declaration in different metrics, so a
+ * heading wraps to two lines on one and one line on the other. That reads as a
+ * conversion fault, and it is worth knowing it is not.
+ */
+function reportUnloadedFonts(ir, report) {
+	const loaded = new Set((ir.meta?.webfonts || []).map((f) => f.replace(/["']/g, '').toLowerCase()));
+	const asked = new Set();
+
+	const visit = (node) => {
+		for (const layer of node.layers || []) {
+			const family = layer.props?.['font-family'];
+			if (!family) continue;
+			const first = String(family).split(',')[0].replace(/["']/g, '').trim();
+			if (first && !GENERIC_FAMILIES.has(first.toLowerCase())) asked.add(first);
+		}
+		for (const child of node.children || []) visit(child);
+	};
+	visit(ir.root);
+
+	const missing = [...asked].filter((f) => !loaded.has(f.toLowerCase()));
+	if (!missing.length) return;
+
+	report.notes.push(
+		`the source page does not load ${missing.join(', ')}; it renders with whatever the ` +
+			'visitor has, so a target site that does load it will space the text differently'
+	);
 }
 
 function widgetFor(node) {
@@ -1476,6 +1531,7 @@ function resolveVars(value, depth = 0) {
 	return out === text ? out : resolveVars(out, depth + 1);
 }
 let bridgeEnabled = true;
+let captureWidth = 1280;
 let descendantPlan = new Map();
 let inlineRunPlan = new Set();
 let carouselPlan = new Map();

@@ -763,6 +763,28 @@ export function capture(rootEl, options = {}) {
 		return out;
 	}
 
+	// Typography an Elementor widget replaces with its own defaults. A source
+	// element inherits these and declares none of them, so they are lost unless
+	// the rendered value is recorded.
+	const TEXT_INHERITED = ['font-size', 'font-weight', 'font-style'];
+
+	/**
+	 * Record a rendered value as if the source had declared it.
+	 *
+	 * `authored` lists what someone wrote, which is the right basis for almost
+	 * everything. It is the wrong basis where the target replaces an inherited
+	 * value with a default of its own: there the value has to be carried even
+	 * though no rule states it.
+	 */
+	function materialise(node, props) {
+		const base = node.layers.find((l) => l.state === 'base' && l.target === 'self');
+		if (!base) return;
+
+		for (const prop of props) {
+			if (base.props[prop] && !base.authored.includes(prop)) base.authored.push(prop);
+		}
+	}
+
 	function fillNode(node) {
 		const el = node._el;
 
@@ -821,20 +843,25 @@ export function capture(rootEl, options = {}) {
 			node.content = { alt: el.getAttribute('alt') || '', asset: node.asset };
 		} else if (node.role === 'text') {
 			node.content = { text: el.textContent.trim(), html: el.innerHTML.trim() };
+
+			// Body text usually declares nothing about its own size or weight:
+			// it inherits both, often from the stylesheet's base rule. An
+			// Elementor text widget brings its own defaults instead, so a
+			// paragraph that read 16px and regular comes out large and bold.
+			// What it actually rendered at has to be recorded to survive.
+			materialise(node, TEXT_INHERITED);
 		} else if (node.role === 'link') {
 			node.content = {
 				href: el.getAttribute('href'),
 				target: el.getAttribute('target'),
 				text: el.textContent.trim(),
 			};
+			materialise(node, TEXT_INHERITED);
 		} else if (node.role === 'icon') {
 			// An icon font takes its size from the inherited font-size, which no
 			// rule declares. Elementor's icon widget has its own default size,
 			// so the rendered size must be recorded or the icon changes size.
-			const base = node.layers.find((l) => l.state === 'base' && l.target === 'self');
-			if (base && base.props['font-size'] && !base.authored.includes('font-size')) {
-				base.authored.push('font-size');
-			}
+			materialise(node, ['font-size']);
 
 			// SVG elements expose className as an SVGAnimatedString, not a string.
 			const raw = el.getAttribute('class') || '';
@@ -889,6 +916,13 @@ export function capture(rootEl, options = {}) {
 			user_agent: navigator.userAgent,
 			inaccessible_sheets: inaccessible,
 			rules_scanned: rules.length,
+			// Which families this page actually loads as web fonts. A page can
+			// name a font it never loads — `font-family: Roboto, sans-serif`
+			// with no Roboto anywhere — and then renders in whatever the
+			// visitor happens to have. A target site that does load that font
+			// renders the same declaration differently, and the difference
+			// looks like a conversion fault until this is known.
+			webfonts: [...new Set(Array.from(document.fonts, (f) => f.family))],
 		},
 		tokens: readTokens(),
 		initials: readInitials(),
