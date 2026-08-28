@@ -10,7 +10,7 @@
   "scripts": {
     "test": "node test/capture-rox.mjs && node test/emit-rox.mjs",
     "test:extension": "node tools/build-extension.mjs && node tools/test-extension.mjs",
-    "build:extension": "node tools/build-extension.mjs"
+    "build:extension": "node tools/make-icons.mjs && node tools/build-extension.mjs"
   },
   "repository": {
     "type": "git",

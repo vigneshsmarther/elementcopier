@@ -112,6 +112,36 @@ check('class prefix is unique to this conversion',
 	/^h2e\w{4}-n001$/.test(root.settings.css_classes.split(' ')[0]),
 	root.settings.css_classes);
 
+// Elementor keys the CSS it generates from its controls on the element id, so
+// two conversions numbering from 1 style each other's elements as soon as they
+// share a page — which is the normal case, since a page is built from several
+// sections. This reached a published page before it was noticed.
+const second = emit({
+	...ir,
+	meta: { ...ir.meta, selection: '.some-other-section' },
+});
+
+const idsOf = (clip) => {
+	const out = [];
+	(function walk(list) {
+		for (const el of list) {
+			out.push(el.id);
+			walk(el.elements || []);
+		}
+	})(clip.elements);
+	return out;
+};
+
+const first = idsOf(clipboard);
+const other = idsOf(second.clipboard);
+const shared = first.filter((id) => other.includes(id));
+
+check('a second conversion reuses no element id', shared.length === 0,
+	shared.length ? `${shared.length} shared, e.g. ${shared[0]}` : `${first.length} vs ${other.length} ids`);
+
+check('element ids are stable across runs',
+	idsOf(emit(ir).clipboard).join() === first.join());
+
 /* ---- honesty ------------------------------------------------------- */
 
 check('report accounts for CSS fallbacks', report.css > 0, `${report.css} declarations`);

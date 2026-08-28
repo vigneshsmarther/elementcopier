@@ -3,11 +3,23 @@
 	"name": "ElementCopier",
 	"version": "0.1.0",
 	"description": "Pick a section on any page and convert it to Elementor, with its hover states and effects intact.",
-	"permissions": ["activeTab", "scripting", "storage"],
-	"host_permissions": ["http://*/*", "https://*/*"],
+	"permissions": [
+		"activeTab",
+		"scripting",
+		"storage"
+	],
+	"host_permissions": [
+		"http://*/*",
+		"https://*/*"
+	],
 	"action": {
 		"default_title": "ElementCopier",
-		"default_popup": "popup/popup.html"
+		"default_popup": "popup/popup.html",
+		"default_icon": {
+			"16": "icons/icon16.png",
+			"48": "icons/icon48.png",
+			"128": "icons/icon128.png"
+		}
 	},
 	"background": {
 		"service_worker": "background/worker.js",
@@ -16,8 +28,20 @@
 	"options_page": "options/options.html",
 	"web_accessible_resources": [
 		{
-			"resources": ["lib/*.js", "lib/*.mjs", "content/picker.css"],
-			"matches": ["http://*/*", "https://*/*"]
+			"resources": [
+				"lib/*.js",
+				"lib/*.mjs",
+				"content/picker.css"
+			],
+			"matches": [
+				"http://*/*",
+				"https://*/*"
+			]
 		}
-	]
+	],
+	"icons": {
+		"16": "icons/icon16.png",
+		"48": "icons/icon48.png",
+		"128": "icons/icon128.png"
+	}
 }
