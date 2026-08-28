@@ -481,7 +481,7 @@ export function capture(rootEl, options = {}) {
 				const tag = child.tagName.toLowerCase();
 				if (tag !== 'br' && !child.textContent.trim()) continue;
 
-				const markup = child.outerHTML;
+				const markup = inlineMarkupOf(child);
 				const previous = node.children[node.children.length - 1];
 
 				if (previous && previous.content && typeof previous.content.html === 'string') {
@@ -509,6 +509,66 @@ export function capture(rootEl, options = {}) {
 	 * element it was lifted out of, and that element keeps its own rules, so
 	 * inheritance still reaches it.
 	 */
+	// Text properties an inline element can carry that its parent does not. The
+	// element's classes mean nothing on the target site, so anything they set
+	// has to travel with the markup or it is lost — a `<span>` that makes a
+	// heading's inner line smaller comes out at the heading's own size.
+	const INLINE_CARRY = [
+		'font-size', 'font-weight', 'font-style', 'color', 'line-height',
+		'letter-spacing', 'text-transform', 'text-decoration-line', 'display',
+		'margin-bottom', 'margin-top',
+	];
+
+	/** Write on `target` whatever `el` styles differently from its parent. */
+	function carryInto(el, target) {
+		if (!el.parentElement) return;
+		// A line break has nothing to style, and it differs from any block
+		// parent on `display` alone, which would decorate every one of them.
+		if (el.tagName.toLowerCase() === 'br') return;
+
+		const own = getComputedStyle(el);
+		const parent = getComputedStyle(el.parentElement);
+
+		const carried = [];
+		for (const prop of INLINE_CARRY) {
+			const value = own.getPropertyValue(prop);
+			if (!value || value === parent.getPropertyValue(prop)) continue;
+			// Every inline element differs from a block parent here, and
+			// `inline` is what an inline element is anyway.
+			if (prop === 'display' && value === 'inline') continue;
+			carried.push(`${prop}: ${value}`);
+		}
+		if (!carried.length) return;
+
+		const existing = target.getAttribute('style');
+		target.setAttribute('style', (existing ? existing.replace(/;?$/, '; ') : '') + carried.join('; '));
+	}
+
+	/**
+	 * The element's markup, with whatever its classes styled written inline.
+	 */
+	function inlineMarkupOf(child) {
+		const clone = child.cloneNode(true);
+		carryInto(child, clone);
+		carryDescendants(child, clone);
+		return clone.outerHTML;
+	}
+
+	/** The same, for every element inside a text run's markup. */
+	function styledInnerHtml(el) {
+		const clone = el.cloneNode(true);
+		carryDescendants(el, clone);
+		return clone.innerHTML.trim();
+	}
+
+	function carryDescendants(el, clone) {
+		const source = el.querySelectorAll('*');
+		const copy = clone.querySelectorAll('*');
+		for (let i = 0; i < source.length && i < copy.length; i++) {
+			carryInto(source[i], copy[i]);
+		}
+	}
+
 	function textNode(text, parentEl) {
 		const href = parentEl.tagName.toLowerCase() === 'a' ? parentEl.getAttribute('href') : null;
 
@@ -891,7 +951,11 @@ export function capture(rootEl, options = {}) {
 			});
 			node.content = { alt: el.getAttribute('alt') || '', asset: node.asset };
 		} else if (node.role === 'text') {
-			node.content = { text: el.textContent.trim(), html: el.innerHTML.trim() };
+			// The markup keeps its classes, which mean nothing on the target
+			// site, so anything they styled has to travel with it: a <span>
+			// setting a smaller size inside a heading is otherwise rendered at
+			// the heading's own size.
+			node.content = { text: el.textContent.trim(), html: styledInnerHtml(el) };
 
 			// Body text usually declares nothing about its own size or weight:
 			// it inherits both, often from the stylesheet's base rule. An

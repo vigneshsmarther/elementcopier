@@ -1523,6 +1523,9 @@ function cornerNames() {
 }
 
 /** Values that carry no intent and would only bloat the stylesheet. */
+// Offsets: meaningful at zero, unlike almost every other property.
+const INSETS = new Set(['top', 'right', 'bottom', 'left', 'inset-block-start', 'inset-block-end', 'inset-inline-start', 'inset-inline-end']);
+
 const NOISE_VALUES = new Set(['none', 'normal', 'auto', '0px', 'initial', 'rgba(0, 0, 0, 0)']);
 
 // Elementor applies these globally itself, so carrying them over is redundant.
@@ -1565,6 +1568,11 @@ function isNoise(prop, value) {
 	// emits `display: block` on every container, which beats the flex layout
 	// Elementor gives them and takes the page apart.
 	if (prop === 'display' && String(value).trim() === 'none') return false;
+	// A zero offset is what pins a positioned box to an edge. Filtering it as
+	// noise leaves the box at its static position, which for an image parked in
+	// the corner of a banner means it lands below the text and is clipped away
+	// by the banner's own overflow.
+	if (INSETS.has(prop) && String(value).trim() !== 'auto') return false;
 	// `auto` carries no meaning on most properties, but on a margin it is what
 	// centres the element, so it must survive the filter.
 	if (prop.startsWith('margin') && String(value).trim() === 'auto') return false;
