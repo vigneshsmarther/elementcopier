@@ -351,7 +351,77 @@ function detectComponent(el) {
 			params: readSliderParams(el),
 		};
 	}
-	return null;
+
+	return detectAccordion(el);
+}
+
+/**
+ * An accordion: repeated pairs of a visible header and a hidden panel.
+ *
+ * Named by shape rather than by class, because the class is whatever the theme
+ * called it — `sh-faq-item`, `accordion-item`, `toggle` — while the shape is
+ * always the same. The panel being hidden is the part that matters: it is what
+ * distinguishes an accordion from a list of headed sections, and it is why a
+ * conversion that keeps only the CSS shows every answer at once.
+ *
+ * The target gets Elementor's own accordion widget, which brings the behaviour
+ * with it. Reproducing the toggle in CSS is not possible, and shipping a script
+ * with a converted section is not something a page should have to carry.
+ */
+function detectAccordion(el) {
+	const items = Array.from(el.children).filter((child) => child.nodeType === Node.ELEMENT_NODE);
+	if (items.length < 2) return null;
+
+	const pairs = [];
+	for (const item of items) {
+		const parts = Array.from(item.children).filter((c) => c.nodeType === Node.ELEMENT_NODE);
+		if (parts.length !== 2) return null;
+
+		const [header, panel] = parts;
+		if (!header.textContent.trim()) return null;
+		if (!isCollapsed(panel)) return null;
+		pairs.push({ title: headerTitle(header) });
+	}
+
+	return {
+		component: 'accordion',
+		detection: {
+			library: null,
+			confidence: 'high',
+			evidence: [`${pairs.length} header/panel pairs`, 'every panel is hidden'],
+		},
+		params: { items: pairs },
+	};
+}
+
+/**
+ * The header's own words, without the open/close marker beside them.
+ *
+ * A header is usually the question plus an indicator — a "+", a chevron — and
+ * Elementor's accordion draws its own, so carrying the source's would show two.
+ * The question is whichever child holds the most text; a header with no element
+ * children is the question itself.
+ */
+function headerTitle(header) {
+	const clean = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
+	const parts = Array.from(header.children).filter((c) => c.nodeType === Node.ELEMENT_NODE);
+
+	if (!parts.length) return clean(header);
+
+	const longest = parts.reduce((best, part) => (clean(part).length > clean(best).length ? part : best));
+	return clean(longest) || clean(header);
+}
+
+/** Is this element hidden in the way a closed accordion panel is? */
+function isCollapsed(el) {
+	const cs = getComputedStyle(el);
+	if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+
+	// The other common shape: kept in flow at zero height with the overflow cut.
+	const height = parseFloat(cs.height) || 0;
+	const maxHeight = parseFloat(cs.maxHeight);
+	const clipped = /hidden|clip/.test(cs.overflow + cs.overflowY);
+	return clipped && (height === 0 || maxHeight === 0);
 }
 
 function readSliderParams(el) {

@@ -790,6 +790,54 @@ function reportUnloadedFonts(ir, report) {
 	);
 }
 
+/**
+ * Elementor's native accordion, built from the pairs the capture found.
+ *
+ * A converted section cannot carry behaviour: CSS has no way to express "this
+ * opens when that is clicked", and shipping a script alongside every section is
+ * not something a page should have to carry. The widget already knows how to
+ * open and close, so the conversion supplies the content and lets it.
+ *
+ * The shape is a repeater of titles beside one child container per item, paired
+ * by position. Nothing else pairs them, so a missing container silently shifts
+ * every answer onto the wrong question.
+ */
+function accordionWidget(node, settings, ir, report, cssRules, options) {
+	const items = [];
+	const panels = [];
+
+	for (const item of node.children) {
+		const panel = item.children[item.children.length - 1];
+		const title = (node.params?.items?.[items.length]?.title || '').trim();
+
+		items.push({ item_title: title, element_css_id: '', _id: nextId() });
+
+		// The panel's own children become the item's content. The panel itself
+		// is not kept: it carries the source's `display: none`, which would
+		// hide the answer the widget just opened.
+		panels.push({
+			id: nextId(),
+			elType: 'container',
+			isInner: true,
+			settings: { content_width: 'full' },
+			elements: (panel?.children || []).map((c) => convertNode(c, ir, report, cssRules, options)),
+		});
+	}
+
+	// The widget opens its first item by default; the source had every panel
+	// closed, which is how the detector recognised it in the first place.
+	report.notes.push(`${node.id}: ${items.length} items as Elementor's accordion widget`);
+	report.native += 2;
+
+	return {
+		id: nextId(),
+		elType: 'widget',
+		widgetType: 'nested-accordion',
+		settings: { ...settings, items, default_state: 'all_collapsed' },
+		elements: panels,
+	};
+}
+
 function widgetFor(node) {
 	switch (node.role) {
 		case 'text': {
@@ -1038,6 +1086,14 @@ function convertNode(node, ir, report, cssRules, options) {
 	}
 
 	settings[classKey] = classes.filter(Boolean).join(' ');
+
+	// An accordion becomes Elementor's own accordion widget, which brings the
+	// open-and-close behaviour with it. Its children are the panels, paired
+	// with the titles by position, so they are converted here rather than in
+	// the ordinary child pass.
+	if (node.component === 'accordion') {
+		return accordionWidget(node, settings, ir, report, cssRules, options);
+	}
 
 	const el = {
 		id: nextId(),
