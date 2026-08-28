@@ -1128,6 +1128,52 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 
 	push(cssRules, text);
 	report.css += countDeclarations(text);
+
+	if (names.includes('color')) {
+		inheritColour(node, layer, cls, selector, props.color, report, cssRules);
+	}
+}
+
+/**
+ * Carry a state's text colour down to the children that only inherited it.
+ *
+ * A button turns its label white on hover by setting `color` on itself and
+ * letting the label inherit. Once the label is its own element it carries the
+ * colour it inherited as its own declaration — it has to, or it would take
+ * Elementor's default instead — and an ancestor can no longer change it. The
+ * hover then paints its background and leaves the text dark on it.
+ *
+ * Only children whose resting colour is the ancestor's resting colour qualify:
+ * those are the ones that were inheriting. A child with a colour of its own
+ * kept it on hover in the source too.
+ */
+function inheritColour(node, layer, cls, selector, colour, report, cssRules) {
+	if (!colour) return;
+	const parentBase = baseLayerOf(node);
+	const resting = parentBase?.props?.color;
+	if (!resting) return;
+
+	const targets = [];
+	const visit = (n) => {
+		for (const child of n.children || []) {
+			const base = baseLayerOf(child);
+			if (base?.props?.color !== resting) continue;
+			const childCls = `${CLASS_PREFIX}-${child.id.replace('_', '')}`;
+			// A leaf's inner markup is Elementor's own — a heading's title tag
+			// carries a colour from its control, which an inherited value
+			// cannot beat — so the rule has to reach inside it. A branch has
+			// its own captured children, which are visited on their own terms.
+			targets.push(`${selector} .${childCls}`);
+			if (!(child.children || []).length) targets.push(`${selector} .${childCls} *`);
+			visit(child);
+		}
+	};
+	visit(node);
+
+	if (!targets.length) return;
+	const text = rule(targets.join(',\n'), ['color'], { color: colour });
+	push(cssRules, text);
+	report.css += countDeclarations(text);
 }
 
 /**
