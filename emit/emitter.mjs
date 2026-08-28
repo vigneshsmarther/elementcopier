@@ -826,16 +826,106 @@ function accordionWidget(node, settings, ir, report, cssRules, options) {
 
 	// The widget opens its first item by default; the source had every panel
 	// closed, which is how the detector recognised it in the first place.
+	const style = accordionStyle(node, report);
+
 	report.notes.push(`${node.id}: ${items.length} items as Elementor's accordion widget`);
-	report.native += 2;
 
 	return {
 		id: nextId(),
 		elType: 'widget',
 		widgetType: 'nested-accordion',
-		settings: { ...settings, items, default_state: 'all_collapsed' },
+		settings: { ...settings, ...style, items, default_state: 'all_collapsed' },
 		elements: panels,
 	};
+}
+
+/**
+ * Dress the accordion widget the way the source dressed its items.
+ *
+ * The item, header and panel elements are gone — the widget builds its own —
+ * so whatever they were styled with has to be read off them before they are
+ * dropped and written onto the widget's controls instead. Without this the
+ * section works but wears Elementor's default skin, which is not the design
+ * anyone asked to convert.
+ *
+ * Every control name below was read out of the widget's own source.
+ */
+function accordionStyle(node, report) {
+	const first = node.children[0];
+	if (!first) return {};
+
+	const item = baseLayerOf(first)?.props || {};
+	const header = baseLayerOf(first.children[0])?.props || {};
+	const panel = baseLayerOf(first.children[first.children.length - 1])?.props || {};
+	const own = baseLayerOf(node)?.props || {};
+
+	const out = {};
+	const write = (key, value) => {
+		if (value === null || value === undefined) return;
+		out[key] = value;
+		report.native++;
+	};
+
+	// Elementor puts its indicator before the title; the source often puts it
+	// after, at the far end of the row.
+	const shape = node.params?.items?.[0] || {};
+	if (shape.markerAtEnd) write('accordion_item_title_icon_position', 'end');
+	// A header that spreads its title and marker to opposite edges is the
+	// widget's `stretch`; without it the marker sits against the text and a
+	// short question leaves it stranded mid-row.
+	if (shape.markerSpread) write('accordion_item_title_position_horizontal', 'stretch');
+
+	// The item's own box.
+	write('accordion_padding', dimensions(header, 'padding'));
+	write('accordion_border_radius', radiusDimensions(item));
+
+	if (!isTransparent(item['background-color'])) {
+		write('accordion_background_normal_background', 'classic');
+		write('accordion_background_normal_color', rgbToHex(item['background-color']));
+	}
+
+	// The border group here is named `accordion_border_normal`, so its fields
+	// are `_border`, `_width`, `_color` — not the `border_border` shape the
+	// container's own group uses. A border with no colour is not a border: the
+	// source draws a transparent one to reserve the space, and passing the
+	// width alone would have Elementor paint its default colour into it.
+	const border = borderSettings(item);
+	if (border && border.border_color) {
+		write('accordion_border_normal_border', border.border_border || 'solid');
+		if (border.border_width) write('accordion_border_normal_width', border.border_width);
+		write('accordion_border_normal_color', border.border_color);
+	}
+
+	// Items are spaced either by a gap on the parent or by a margin on each
+	// item. The widget has one control for it, so whichever the source used has
+	// to end up there — a margin on the item is lost, since the item is gone.
+	const gap = parseLength(own['row-gap'] || own.gap || '') || parseLength(item['margin-bottom'] || '');
+	if (gap && gap.size > 0) {
+		write('accordion_item_title_space_between', { unit: gap.unit, size: gap.size, sizes: [] });
+	}
+
+	// The header's text.
+	if (!isTransparent(header.color)) write('normal_title_color', rgbToHex(header.color));
+
+	const size = parseLength(header['font-size'] || '');
+	if (size) {
+		write('title_typography_typography', 'custom');
+		write('title_typography_font_size', { unit: size.unit, size: size.size, sizes: [] });
+		if (header['font-weight']) write('title_typography_font_weight', String(header['font-weight']));
+		if (header['font-family']) {
+			write('title_typography_font_family', String(header['font-family']).split(',')[0].replace(/["']/g, '').trim());
+		}
+	}
+
+	// The panel behind the answer.
+	if (!isTransparent(panel['background-color'])) {
+		write('content_background_background', 'classic');
+		write('content_background_color', rgbToHex(panel['background-color']));
+	}
+	write('content_padding', dimensions(panel, 'padding'));
+	write('content_border_radius', radiusDimensions(panel));
+
+	return out;
 }
 
 function widgetFor(node) {

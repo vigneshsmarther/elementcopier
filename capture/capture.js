@@ -380,7 +380,11 @@ function detectAccordion(el) {
 		const [header, panel] = parts;
 		if (!header.textContent.trim()) return null;
 		if (!isCollapsed(panel)) return null;
-		pairs.push({ title: headerTitle(header) });
+		pairs.push({
+			title: headerTitle(header),
+			markerAtEnd: markerAtEnd(header),
+			markerSpread: /space-between|space-around/.test(getComputedStyle(header).justifyContent),
+		});
 	}
 
 	return {
@@ -410,6 +414,25 @@ function headerTitle(header) {
 
 	const longest = parts.reduce((best, part) => (clean(part).length > clean(best).length ? part : best));
 	return clean(longest) || clean(header);
+}
+
+/**
+ * Does the open/close marker sit after the title rather than before it?
+ *
+ * Elementor puts its indicator before the title by default; a header that ends
+ * with its marker wants the other side. Measured rather than guessed from the
+ * markup order, because a flex row can reverse what the source order says.
+ */
+function markerAtEnd(header) {
+	const parts = Array.from(header.children).filter((c) => c.nodeType === Node.ELEMENT_NODE);
+	if (parts.length < 2) return false;
+
+	const clean = (n) => (n.textContent || '').replace(/\s+/g, ' ').trim();
+	const title = parts.reduce((best, part) => (clean(part).length > clean(best).length ? part : best));
+	const marker = parts.find((part) => part !== title && clean(part));
+	if (!marker) return false;
+
+	return marker.getBoundingClientRect().left > title.getBoundingClientRect().left;
 }
 
 /** Is this element hidden in the way a closed accordion panel is? */
