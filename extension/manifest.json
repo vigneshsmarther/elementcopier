@@ -1,0 +1,23 @@
+{
+	"manifest_version": 3,
+	"name": "ElementCopier",
+	"version": "0.1.0",
+	"description": "Pick a section on any page and convert it to Elementor, with its hover states and effects intact.",
+	"permissions": ["activeTab", "scripting", "storage"],
+	"host_permissions": ["http://*/*", "https://*/*"],
+	"action": {
+		"default_title": "ElementCopier",
+		"default_popup": "popup/popup.html"
+	},
+	"background": {
+		"service_worker": "background/worker.js",
+		"type": "module"
+	},
+	"options_page": "options/options.html",
+	"web_accessible_resources": [
+		{
+			"resources": ["lib/*.js", "lib/*.mjs", "content/picker.css"],
+			"matches": ["http://*/*", "https://*/*"]
+		}
+	]
+}

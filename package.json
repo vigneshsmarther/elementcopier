@@ -1,14 +1,16 @@
 {
   "name": "html2elementor",
   "version": "1.0.0",
-  "description": "> **Open-source HTML → Elementor JSON converter, packaged as both a Claude Code and an openclaw skill.** Paste HTML + CSS, get a `_elementor_data` payload you can import into WordPress. Works as a standalone Python CLI or as a skill that Claude auto-invokes when you ask to \"import this design into Elementor\".",
+  "description": "> **Open-source HTML \u2192 Elementor JSON converter, packaged as both a Claude Code and an openclaw skill.** Paste HTML + CSS, get a `_elementor_data` payload you can import into WordPress. Works as a standalone Python CLI or as a skill that Claude auto-invokes when you ask to \"import this design into Elementor\".",
   "main": "index.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test/capture-rox.mjs && node test/emit-rox.mjs",
+    "test:extension": "node tools/build-extension.mjs && node tools/test-extension.mjs",
+    "build:extension": "node tools/build-extension.mjs"
   },
   "repository": {
     "type": "git",

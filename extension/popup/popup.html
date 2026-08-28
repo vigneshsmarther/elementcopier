@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>ElementCopier</title>
+		<link rel="stylesheet" href="popup.css" />
+	</head>
+	<body>
+		<header>
+			<h1>ElementCopier</h1>
+			<a id="settings" href="#" title="Settings">Settings</a>
+		</header>
+
+		<button id="pick" class="primary">Pick an element</button>
+		<p class="hint">Point at the section. Use the arrow keys to widen or narrow, Enter or click to take it, Escape to stop.</p>
+
+		<section id="status" hidden>
+			<p id="statusText"></p>
+		</section>
+
+		<section id="result" hidden>
+			<dl id="summary"></dl>
+
+			<button id="copy">Copy for Elementor</button>
+			<p class="hint">
+				Paste into an Elementor container. A paste carries the tree only, so anything
+				Elementor has no control for is left behind — push instead to keep it.
+			</p>
+
+			<div class="row">
+				<input id="pageId" type="number" min="1" placeholder="Page ID" />
+				<button id="push">Push to page</button>
+			</div>
+			<p class="hint">Replaces that page's content, stylesheet included, and imports its images.</p>
+
+			<details>
+				<summary>Notes</summary>
+				<ul id="notes"></ul>
+			</details>
+		</section>
+
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>

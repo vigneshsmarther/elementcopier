@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>ElementCopier settings</title>
+		<link rel="stylesheet" href="../popup/popup.css" />
+		<style>
+			body {
+				width: auto;
+				max-width: 520px;
+				padding: 24px;
+			}
+			label {
+				display: block;
+				margin-bottom: 12px;
+			}
+			label span {
+				display: block;
+				margin-bottom: 4px;
+				color: var(--muted);
+				font-size: 12px;
+			}
+			input {
+				width: 100%;
+				padding: 8px;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				background: transparent;
+				color: var(--ink);
+				font: inherit;
+			}
+			button {
+				width: auto;
+				padding: 8px 16px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Where to push</h1>
+		<p class="hint">
+			The target site needs the Design Bridge plugin active. Pushing is what carries the
+			stylesheet and the images; a clipboard paste carries neither.
+		</p>
+
+		<label>
+			<span>Site URL</span>
+			<input id="site" type="url" placeholder="https://example.com" />
+		</label>
+
+		<label>
+			<span>Username</span>
+			<input id="user" type="text" autocomplete="username" />
+		</label>
+
+		<label>
+			<span>Application password</span>
+			<input id="password" type="password" autocomplete="current-password" />
+		</label>
+
+		<p class="hint">
+			Create one under Users → Profile → Application Passwords. It is stored in this
+			browser's extension storage and sent only to the site above.
+		</p>
+
+		<button id="save">Save</button>
+		<button id="test">Test connection</button>
+
+		<p id="status" class="hint"></p>
+
+		<script src="options.js"></script>
+	</body>
+</html>
