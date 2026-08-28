@@ -11,6 +11,85 @@
  * it grows past a few kilobytes.
  */
 
+/**
+ * Wait until a section stops changing.
+ *
+ * A page reaches its final state at its own pace: a counter counts up over
+ * seconds, a reveal fades in, an image loads late. A fixed wait is a guess
+ * that is either too short — capturing a counter reading 96 on its way to 300
+ * — or wasted on a page that was ready immediately. Watching for mutations
+ * answers the actual question.
+ *
+ * The cap matters as much as the quiet period: a carousel that plays on a loop
+ * never stops changing, and waiting for it would never return.
+ */
+/**
+ * Stop any slider inside the target before waiting for it to be still.
+ *
+ * A carousel that plays on a loop never stops changing, so waiting for quiet
+ * waits for the cap and then captures mid-transition: half a slide in view,
+ * the track translated to an arbitrary offset. Its structure is what a
+ * conversion wants, not a moment of playback, so autoplay is stopped and the
+ * track returned to its first slide.
+ *
+ * A slider whose instance is not reachable cannot be stopped. Waiting on it
+ * would be worse than not waiting, so it is reported as still moving.
+ */
+function quietSliders(target) {
+	const roots = [target, ...target.querySelectorAll('.swiper, .slick-slider')];
+	let moving = false;
+
+	for (const root of roots) {
+		const isSlider = root.classList?.contains('swiper') || root.classList?.contains('slick-slider');
+		if (!isSlider) continue;
+
+		try {
+			if (root.swiper) {
+				root.swiper.autoplay?.stop();
+				root.swiper.slideTo(0, 0, false);
+			} else if (window.jQuery && root.classList.contains('slick-slider')) {
+				window.jQuery(root).slick('slickPause');
+				window.jQuery(root).slick('slickGoTo', 0, true);
+			} else {
+				moving = true;
+			}
+		} catch (e) {
+			moving = true;
+		}
+	}
+
+	return moving;
+}
+
+function settle(target, quiet = 1200, cap = 10000) {
+	if (quietSliders(target)) return Promise.resolve();
+
+	return new Promise((resolve) => {
+		let timer;
+		const stop = () => {
+			observer.disconnect();
+			clearTimeout(timer);
+			clearTimeout(capTimer);
+			resolve();
+		};
+
+		const observer = new MutationObserver(() => {
+			clearTimeout(timer);
+			timer = setTimeout(stop, quiet);
+		});
+
+		observer.observe(target, {
+			subtree: true,
+			childList: true,
+			characterData: true,
+			attributes: true,
+		});
+
+		timer = setTimeout(stop, quiet);
+		const capTimer = setTimeout(stop, cap);
+	});
+}
+
 (async () => {
 	const { selector, requestId } = window.__elementcopierRequest || {};
 	delete window.__elementcopierRequest;
@@ -24,6 +103,12 @@
 			done({ error: `The element is no longer on the page (${selector}).` });
 			return;
 		}
+
+		// A page shows its final state only once the section has been scrolled
+		// to: counters count up, reveals fade in, lazy images load. Converting
+		// without scrolling records a moment no visitor ever sees.
+		target.scrollIntoView({ block: 'center', behavior: 'instant' });
+		await settle(target);
 
 		const [{ capture }, { emit }] = await Promise.all([
 			import(chrome.runtime.getURL('lib/capture.js')),

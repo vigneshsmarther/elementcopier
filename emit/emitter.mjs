@@ -658,15 +658,68 @@ export function emit(ir, options = {}) {
 
 	const elements = [convertNode(root, ir, report, cssRules, options)];
 
+	// An `animation-name` naming a keyframe set that was never emitted is a
+	// declaration the browser accepts and ignores. The rules go in front of
+	// the selectors that use them, and only the ones actually referenced.
+	const keyframes = emitKeyframes(ir, cssRules, report);
+
 	// Ancestor-triggered hover only survives because the IR carries `trigger`;
 	// it becomes a descendant rule scoped to the triggering node's class.
-	const stylesheet = cssRules.join('\n');
+	const stylesheet = [...keyframes, ...cssRules].join('\n');
 
 	return {
 		clipboard: { type: 'elementor', siteurl: options.siteurl || '', elements },
 		stylesheet,
 		report,
 	};
+}
+
+/**
+ * Write the keyframe sets the emitted rules refer to.
+ *
+ * A conversion that emits `animation-name: ripple3` and no `@keyframes ripple3`
+ * produces a declaration the browser accepts and ignores — the ripple simply
+ * never happens, and nothing says so.
+ */
+function emitKeyframes(ir, cssRules, report) {
+	const defined = ir.animations || {};
+	const used = new Set();
+
+	for (const text of cssRules) {
+		for (const match of String(text).matchAll(/animation-name:\s*([^;]+);/g)) {
+			for (const name of match[1].split(',')) used.add(name.trim());
+		}
+	}
+
+	const out = [];
+
+	for (const name of used) {
+		if (name === 'none') continue;
+
+		const set = defined[name];
+		if (!set?.stops?.length) {
+			// Named by a stylesheet the page would not let us read.
+			report.unsupported.push({
+				node: name,
+				reason: 'keyframes not readable; the animation will not run',
+			});
+			continue;
+		}
+
+		const stops = set.stops
+			.map((stop) => {
+				const body = Object.entries(stop.props)
+					.map(([prop, value]) => `\t\t${prop}: ${resolveVars(value)};`)
+					.join('\n');
+				return `\t${stop.offset}% {\n${body}\n\t}`;
+			})
+			.join('\n');
+
+		out.push(`@keyframes ${name} {\n${stops}\n}`);
+		report.css += set.stops.length;
+	}
+
+	return out;
 }
 
 function widgetFor(node) {
@@ -774,7 +827,11 @@ function allChildrenInline(node) {
 	if (children.length < 2) return false;
 
 	return children.every((child) => {
-		if (child.role === 'text') return true; // a text run is inline by nature
+		// Only a synthetic run — text lifted out of mixed content — is inline
+		// by nature. A real <h3> also classifies as text and is a block, so
+		// trusting the role folds a heading and its label into one widget and
+		// loses both their sizes.
+		if (child.tag === '#text') return true;
 		const display = String(baseLayerOf(child)?.props?.display || '');
 		return display.startsWith('inline');
 	});
@@ -1078,6 +1135,10 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 		push(cssRules, text);
 		report.css += countDeclarations(text);
 	}
+
+	// The whole subtree relied on inheriting from here, and Elementor ends
+	// inheritance at every element it builds.
+	inheritDown(node, `.${cls}`, [...authored], props, report, cssRules);
 }
 
 /**
@@ -1167,6 +1228,25 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	}
 	if (!names.length) return;
 
+	// Elementor draws a container's border and overlay with its own
+	// `::before`, positioned at the element's corner. A captured pseudo lands
+	// on the same element, inherits those offsets, and is then
+	// over-constrained: `top` and `height` win and the `bottom` the source
+	// wrote is ignored, so a dot placed at the bottom right appears at the top
+	// left. The offsets the source left unset have to be said out loud.
+	const OFFSETS = ['top', 'right', 'bottom', 'left'];
+	let emitProps = props;
+	if (layer.target !== 'self' && /absolute|fixed/.test(String(props.position || ''))) {
+		const unset = OFFSETS.filter((p) => !names.includes(p));
+		if (unset.length && unset.length < OFFSETS.length) {
+			emitProps = { ...props };
+			for (const p of unset) {
+				emitProps[p] = 'auto';
+				names.push(p);
+			}
+		}
+	}
+
 	// A pseudo-element keeps its suffix in every state, or the rule lands on the
 	// element itself and the effect paints over the content instead of beside it.
 	const pseudo = layer.target === 'self' ? '' : layer.target;
@@ -1197,7 +1277,7 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	// height is the effect itself — a sweep grows from 0 to 100% — so stripping
 	// it leaves a panel with no animation sitting over the image.
 	const ownBox = layer.state === 'base' && layer.target === 'self';
-	let text = rule(selector, names, props, ownBox && !widgetFor(node));
+	let text = rule(selector, names, emitProps, ownBox && !widgetFor(node));
 	if (layer.media) {
 		const cond = [
 			layer.media.min_width ? `(min-width: ${layer.media.min_width}px)` : null,
@@ -1209,51 +1289,59 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 	push(cssRules, text);
 	report.css += countDeclarations(text);
 
-	if (names.includes('color')) {
-		inheritColour(node, layer, cls, selector, props.color, report, cssRules);
-	}
+	inheritDown(node, selector, names, props, report, cssRules);
 }
 
 /**
- * Carry a state's text colour down to the children that only inherited it.
+ * Properties a descendant relies on inheriting, which Elementor breaks.
  *
- * A button turns its label white on hover by setting `color` on itself and
- * letting the label inherit. Once the label is its own element it carries the
- * colour it inherited as its own declaration — it has to, or it would take
- * Elementor's default instead — and an ancestor can no longer change it. The
- * hover then paints its background and leaves the text dark on it.
- *
- * Only children whose resting colour is the ancestor's resting colour qualify:
- * those are the ones that were inheriting. A child with a colour of its own
- * kept it on hover in the source too.
+ * Inheritance is how a source styles a subtree from one place: a card sets a
+ * colour, a circle centres its text, and everything inside follows. Elementor
+ * ends that at every element it builds — a widget carries the colour it
+ * inherited as its own declaration, and `.e-con-boxed` resets `text-align`
+ * outright — so the ancestor's value stops before it arrives.
  */
-function inheritColour(node, layer, cls, selector, colour, report, cssRules) {
-	if (!colour) return;
-	const parentBase = baseLayerOf(node);
-	const resting = parentBase?.props?.color;
-	if (!resting) return;
+const INHERITED_RESET = ['color', 'text-align'];
 
-	const targets = [];
-	const visit = (n) => {
-		for (const child of n.children || []) {
-			const base = baseLayerOf(child);
-			if (base?.props?.color !== resting) continue;
-			const childCls = `${CLASS_PREFIX}-${child.id.replace('_', '')}`;
-			// A leaf's inner markup is Elementor's own — a heading's title tag
-			// carries a colour from its control, which an inherited value
-			// cannot beat — so the rule has to reach inside it. A branch has
-			// its own captured children, which are visited on their own terms.
-			targets.push(`${selector} .${childCls}`);
-			if (!(child.children || []).length) targets.push(`${selector} .${childCls} *`);
-			visit(child);
-		}
-	};
-	visit(node);
+/**
+ * Carry those properties down to the children that only inherited them.
+ *
+ * Only children whose own resting value is the ancestor's qualify: those are
+ * the ones that were inheriting. A child with a value of its own kept it in
+ * the source too, in every state.
+ */
+function inheritDown(node, selector, names, props, report, cssRules) {
+	const carried = INHERITED_RESET.filter((p) => names.includes(p) && props[p]);
+	if (!carried.length) return;
 
-	if (!targets.length) return;
-	const text = rule(targets.join(',\n'), ['color'], { color: colour });
-	push(cssRules, text);
-	report.css += countDeclarations(text);
+	const base = baseLayerOf(node);
+	if (!base) return;
+
+	for (const prop of carried) {
+		const resting = base.props?.[prop];
+		if (!resting) continue;
+
+		const targets = [];
+		const visit = (n) => {
+			for (const child of n.children || []) {
+				if (baseLayerOf(child)?.props?.[prop] !== resting) continue;
+				const childCls = `${CLASS_PREFIX}-${child.id.replace('_', '')}`;
+				// A leaf's inner markup is Elementor's own — a heading's title
+				// tag carries a colour from its control, which an inherited
+				// value cannot beat — so the rule has to reach inside it. A
+				// branch has captured children, visited on their own terms.
+				targets.push(`${selector} .${childCls}`);
+				if (!(child.children || []).length) targets.push(`${selector} .${childCls} *`);
+				visit(child);
+			}
+		};
+		visit(node);
+
+		if (!targets.length) continue;
+		const text = rule(targets.join(',\n'), [prop], { [prop]: props[prop] });
+		push(cssRules, text);
+		report.css += countDeclarations(text);
+	}
 }
 
 /**

@@ -313,9 +313,25 @@ function hasElementChildren(el) {
 	);
 }
 
+/**
+ * A slider's own controls: arrows, dots, scrollbars.
+ *
+ * These belong to the library, not to the design. The target gets its own
+ * controls from the carousel it is rebuilt as, so capturing the source's
+ * leaves two sets — and the captured ones are laid out as slides, which
+ * breaks the track they were meant to drive.
+ */
+const CHROME_CLASSES = [
+	'swiper-button-next', 'swiper-button-prev', 'swiper-pagination', 'swiper-scrollbar',
+	'slick-arrow', 'slick-dots', 'slider-arrow', 'slider-pagination',
+];
+
 function isIgnorable(el) {
 	const tag = el.tagName.toLowerCase();
-	return tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template';
+	if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') return true;
+
+	const cls = typeof el.className === 'string' ? el.className : '';
+	return CHROME_CLASSES.some((c) => cls.split(/\s+/).includes(c));
 }
 
 /** Swiper / Slick detection — record semantics, never the frozen frame. */

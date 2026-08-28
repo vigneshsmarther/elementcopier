@@ -62,17 +62,13 @@ check(
 	await page.evaluate(() => !!document.getElementById('elementcopier-highlight'))
 );
 
-// Hover the card, then take it. The picker listens in the capture phase, so a
-// real move and click is what it expects.
-const card = await page.$('.vertical-card');
-// Coordinates are viewport-relative, so an element below the fold has to be
-// brought into view before the pointer can be put on it.
-await card.scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-const box = await card.boundingBox();
+// Hovering the element itself, rather than coordinates measured earlier:
+// scrolling moves the page, and a box read before the scroll points somewhere
+// else afterwards.
 await page.bringToFront();
-await page.mouse.move(box.x + box.width / 2, box.y + 20);
-await page.waitForTimeout(300);
+const card = await page.$('.vertical-card');
+await card.hover();
+await page.waitForTimeout(400);
 
 const readLabel = () =>
 	page.evaluate(() => document.getElementById('elementcopier-label')?.textContent || '');

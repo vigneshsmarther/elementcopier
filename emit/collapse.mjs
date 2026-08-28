@@ -49,9 +49,21 @@ function isTrivial(prop, value) {
 	return TRIVIAL.has(String(value).trim());
 }
 
-/** An empty wrapper: no children, no content, nothing to show. */
-function isEmpty(node) {
-	return node.role === 'box' && !node.children.length && !node.content && !node.asset;
+/**
+ * An empty wrapper: no children, no content, and nothing drawn.
+ *
+ * Childless is not the same as empty. An element with nothing inside it is how
+ * CSS draws decoration — a ring, a divider, a dot — and a decoration is
+ * usually childless precisely because it holds no content. The counter circles
+ * are one element carrying a border, a radius and a pair of pseudo-elements,
+ * so a test on children alone deletes the whole design and leaves the labels.
+ */
+function isEmpty(node, triggers, initials) {
+	if (node.role !== 'box') return false;
+	if (node.children.length || node.content || node.asset) return false;
+	if (triggers.has(node.id)) return false;
+
+	return node.layers.every((layer) => meaningful(layer, initials).length === 0);
 }
 
 /** Every node id referenced as the trigger of some layer, anywhere in the tree. */
@@ -79,7 +91,7 @@ export function collapse(ir) {
 		node.children = node.children
 			.map((child) => visit(child, false))
 			.filter((child) => {
-				if (child && isEmpty(child)) {
+				if (child && isEmpty(child, triggers, initials)) {
 					emptied++;
 					return false;
 				}
