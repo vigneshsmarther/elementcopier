@@ -304,6 +304,21 @@ const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'str
 // the emitter wants as their own nodes.
 const INLINE_TAGS = new Set(['br', 'strong', 'b', 'em', 'span', 'small', 'sup', 'sub', 'u', 'mark', 'abbr', 'wbr', 'code']);
 
+/**
+ * Is this inline element part of the text run around it?
+ *
+ * Usually yes — a `<span>`, a `<strong>` belong to the sentence they sit in.
+ * But an inline element wrapping a drawing is a thing in its own right: the
+ * icon spans on this kit are `<span class="elementor-icon">` holding an
+ * `<svg>`, and each is a teal circle 64px across. Folded into a run they lose
+ * the circle, and once their stylesheet stops counting as text they carry no
+ * text either and are dropped outright.
+ */
+function foldsInline(el) {
+	if (!INLINE_TAGS.has(el.tagName.toLowerCase())) return false;
+	return !el.querySelector('svg, img, picture, video, canvas');
+}
+
 function classify(el) {
 	const tag = el.tagName.toLowerCase();
 	if (tag === 'img' || tag === 'picture' || tag === 'video') return 'media';
@@ -518,11 +533,34 @@ export function capture(rootEl, options = {}) {
 
 	/* ---- pass 1: build the tree and assign ids ---------------------- */
 
+	/**
+	 * The text a reader actually sees inside an element.
+	 *
+	 * `textContent` includes what is inside `<style>` and `<script>`, which are
+	 * not text at all. An inline `<svg>` icon carries its own stylesheet, and
+	 * merged into the run beside it that stylesheet was rendered as a paragraph:
+	 * four icons on a page came out reading `.st0{fill:#FFFFFF;}`.
+	 */
+	function visibleText(el) {
+		let out = '';
+		const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+			acceptNode(textNode) {
+				for (let p = textNode.parentNode; p && p !== el.parentNode; p = p.parentNode) {
+					const tag = p.tagName && p.tagName.toLowerCase();
+					if (tag === 'style' || tag === 'script') return NodeFilter.FILTER_REJECT;
+				}
+				return NodeFilter.FILTER_ACCEPT;
+			},
+		});
+		while (walk.nextNode()) out += walk.currentNode.textContent;
+		return out;
+	}
+
 	function buildTree(el, isRoot, insideSlider = false) {
 		if (isIgnorable(el) || isDuplicateSlide(el)) return null;
 		// Inline formatting stays inside its parent's text run rather than
 		// becoming a node of its own.
-		if (!isRoot && INLINE_TAGS.has(el.tagName.toLowerCase())) return null;
+		if (!isRoot && foldsInline(el)) return null;
 
 		const node = {
 			id: nextNodeId(),
@@ -553,6 +591,13 @@ export function capture(rootEl, options = {}) {
 		node._el = el;
 		node._isRoot = !!isRoot;
 
+		// An SVG is a leaf. Its insides are drawing instructions, not content:
+		// walking into them turns a `<style>` block into a paragraph, and four
+		// icons on this page rendered the literal text `.st0{fill:#FFFFFF;}`
+		// where their artwork should have been. The whole element travels as
+		// markup instead.
+		if (node.role === 'icon' && el.tagName.toLowerCase() === 'svg') return node;
+
 		// An element carrying both text and child elements becomes a container,
 		// and a container cannot render text — the label of a "Read More" link
 		// sitting beside its arrow icon would simply vanish. Split that text
@@ -574,22 +619,22 @@ export function capture(rootEl, options = {}) {
 			// outright: the "+" in `<div>Question</div><span>+</span>` simply
 			// disappears, and a list written as "item<br>item" comes back as
 			// one paragraph with every line after the first moved up.
-			if (splitText && INLINE_TAGS.has(child.tagName.toLowerCase())) {
+			if (splitText && foldsInline(child)) {
 				// An inline element with no text carries nothing to merge. A
 				// library's live-region announcer is exactly that, and folding
 				// it in gives its parent an extra child — enough to stop a
 				// carousel binding to the track it was meant to drive.
 				const tag = child.tagName.toLowerCase();
-				if (tag !== 'br' && !child.textContent.trim()) continue;
+				if (tag !== 'br' && !visibleText(child).trim()) continue;
 
 				const markup = inlineMarkupOf(child);
 				const previous = node.children[node.children.length - 1];
 
 				if (previous && previous.content && typeof previous.content.html === 'string') {
 					previous.content.html += markup;
-					previous.content.text += child.textContent.replace(/\s+/g, ' ');
+					previous.content.text += visibleText(child).replace(/\s+/g, ' ');
 				} else {
-					const text = child.textContent.replace(/\s+/g, ' ').trim();
+					const text = visibleText(child).replace(/\s+/g, ' ').trim();
 					const run = textNode(text, el);
 					run.content.html = markup;
 					node.children.push(run);
@@ -794,6 +839,27 @@ export function capture(rootEl, options = {}) {
 		return tracks.length > 0 && tracks.every((t) => /^[\d.]+px$/.test(t));
 	}
 
+	function positioned(el) {
+		const pos = getComputedStyle(el).position;
+		return pos === 'absolute' || pos === 'fixed';
+	}
+
+	/**
+	 * Does a percentage size still describe what the box was drawn at?
+	 *
+	 * For an out-of-flow box `offsetParent` is the ancestor it is measured
+	 * against, so the answer can simply be worked out rather than assumed.
+	 */
+	function percentageHolds(el, prop, value) {
+		const text = String(value).trim();
+		if (!text.endsWith('%')) return true;
+		const holder = el.offsetParent;
+		if (!holder) return true;
+		const against = prop === 'width' ? holder.clientWidth : holder.clientHeight;
+		const drawn = prop === 'width' ? el.getBoundingClientRect().width : el.getBoundingClientRect().height;
+		return Math.abs((parseFloat(text) / 100) * against - drawn) <= 1;
+	}
+
 	function baseLayer(el, isRoot, sliderManaged = false) {
 		// Properties recorded for the root that no stylesheet rule declared, so
 		// the rule scan below cannot discover them.
@@ -867,6 +933,16 @@ export function capture(rootEl, options = {}) {
 			if (rootExtras.includes(prop)) continue;
 			if (isImage && (prop === 'width' || prop === 'height')
 				&& !String(entry.value).trim().endsWith('%')) continue;
+			// A percentage on an out-of-flow box is measured against whichever
+			// ancestor positions it, and that ancestor need not survive the
+			// conversion — Elementor rebuilds the tree and positions containers
+			// of its own. Where it already disagrees with what the box was
+			// actually drawn at, the percentage is describing a parent that is
+			// about to change, and the measurement is the safer record: a
+			// decorative shape 284px across was written `width: 100%` and came
+			// out 1140 wide, painted over the cards beside it.
+			if (positioned(el) && (prop === 'width' || prop === 'height')
+				&& !percentageHolds(el, prop, entry.value)) continue;
 			props[prop] = entry.value;
 		}
 
@@ -875,6 +951,12 @@ export function capture(rootEl, options = {}) {
 		// or a `repeat()`. Recorded as authored it pins every row to the height
 		// the text happened to need at the width it was measured at, and a
 		// phone one size larger clips its cards.
+		// An out-of-flow box shrinks to fit its content, so nothing states its
+		// size and only the measurement knows it. Elementor then gives it
+		// `width: 100%` and a decorative shape 284px across spread over the
+		// whole 1140px section and painted across the cards.
+		const outOfFlow = /absolute|fixed/.test(String(props.position || ''));
+
 		// And a size in pixels that no rule ever wrote is the same thing: the
 		// box the element happened to occupy at the width it was read at. A
 		// heading recorded as `width: 351px` on a 375px phone keeps that width
@@ -884,7 +966,7 @@ export function capture(rootEl, options = {}) {
 		const SIZES = /^(width|height|max-width|min-width|flex-basis)$/;
 		const stated = names.filter((p) => {
 			if (/^grid-template-(rows|columns)$/.test(p) && isMeasuredTrackList(props[p])) return false;
-			if (!isImage && SIZES.test(p) && /px$/.test(String(props[p]).trim()) && !written.has(p)) return false;
+			if (!isImage && !outOfFlow && SIZES.test(p) && /px$/.test(String(props[p]).trim()) && !written.has(p)) return false;
 			return true;
 		});
 

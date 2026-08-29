@@ -216,6 +216,26 @@ const ICON_SVG = {
  * Returns null when the glyph has no shape here.
  */
 function iconSvg(node, report) {
+	// The source already drew it. An inline `<svg>` needs no font, no mapping
+	// and no nearest equivalent — it only has to be carried across. Without
+	// this the icon widget hunts for a FontAwesome class it will never find and
+	// reports the artwork as unsupported.
+	if (node.content?.svg) {
+		report.notes.push(`${node.id}: inline SVG carried across as drawn`);
+		// An `<svg>` with a viewBox and no size stretches to whatever box it
+		// lands in, and Elementor's html widget is not the box it was drawn in:
+		// four round icons came out as tall ellipses. The size it was drawn at
+		// is the one thing that settles it.
+		const box = node.geometry;
+		if (box && box.w > 0 && box.h > 0 && !/<svg[^>]*\swidth=/.test(node.content.svg)) {
+			return node.content.svg.replace(
+				/<svg\b/,
+				`<svg width="${Math.round(box.w)}" height="${Math.round(box.h)}"`
+			);
+		}
+		return node.content.svg;
+	}
+
 	const classes = node.content?.classes || [];
 	const glyph = classes.find((c) => ICON_SVG[c]);
 	if (!glyph) return null;
@@ -700,7 +720,8 @@ export function emit(ir, options = {}) {
 	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
 	captureWidth = Number(ir.meta?.viewport?.width) || 1280;
 	carouselPlan = planCarousels(root, report);
-	marginSizes = planMarginSizing(root);
+	centredBoxes = new Set();
+	marginSizes = planMarginSizing(root, centredBoxes);
 	inlineRunPlan = planInlineRuns(root);
 
 	const elements = [convertNode(root, ir, report, cssRules, options)];
@@ -1350,6 +1371,19 @@ function convertNode(node, ir, report, cssRules, options) {
 	// on a container is accepted silently and then ignored, so the class never
 	// reaches the DOM and every rule scoped to it misses.
 	const classKey = widgetType ? '_css_classes' : 'css_classes';
+
+	// And the same split for the stacking order. A container's control is
+	// `z_index`; the leading underscore is the widget's. Written the widget way
+	// on a container it is stored and ignored, so a decorative shape the source
+	// puts behind a card was painted straight over it.
+	if (!widgetType && settings._z_index !== undefined) {
+		for (const suffix of ['', '_tablet', '_mobile']) {
+			const from = '_z_index' + suffix;
+			if (settings[from] === undefined) continue;
+			settings['z_index' + suffix] = settings[from];
+			delete settings[from];
+		}
+	}
 	const classes = [settings[classKey], cls];
 
 	// This node is the target of an ancestor's hover: mark it.
@@ -1480,6 +1514,11 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 	// measured before the margin. So neither happens: the negative margin only
 	// shifts the box, and the positive one pushes it over its parent's edge
 	// instead of shrinking it. Both need the width saying out loud.
+	if (!widgetType && centredBoxes.has(node.id)) {
+		push(cssRules, rule(`.${cls}.${cls}`, ['margin-left', 'margin-right'],
+			{ 'margin-left': 'auto', 'margin-right': 'auto' }));
+	}
+
 	if (!widgetType && !authored.has('width') && marginSizes.has(node.id)) {
 		const net = marginSizes.get(node.id);
 		const width = net < 0 ? `calc(100% + ${-net}px)` : `calc(100% - ${net}px)`;
@@ -2007,6 +2046,7 @@ let descendantPlan = new Map();
 let inlineRunPlan = new Set();
 let carouselPlan = new Map();
 let marginSizes = new Map();
+let centredBoxes = new Set();
 
 /**
  * Do by hand what Elementor's containers stopped doing: collapse margins.
@@ -2033,7 +2073,7 @@ let marginSizes = new Map();
  * The source settles it. If the box plus its margins fills the parent's content
  * box, the margin was doing the sizing and has to keep doing it.
  */
-function planMarginSizing(root) {
+function planMarginSizing(root, centred) {
 	const plan = new Map();
 	const px = (value) => {
 		const length = parseLength(String(value || ''));
@@ -2051,9 +2091,23 @@ function planMarginSizing(root) {
 			if (!own) continue;
 
 			const net = px(own.props['margin-left']) + px(own.props['margin-right']);
-			if (net === 0) continue;
+			const left = parentBox.x + px(parentBase.props['padding-left']);
+			const right = parentBox.x + parentBox.w - px(parentBase.props['padding-right']);
+			const inner = right - left;
 
-			const inner = parentBox.w - px(parentBase.props['padding-left']) - px(parentBase.props['padding-right']);
+			// Centred by auto margins. Their used value reads back as a length,
+			// or as nothing at all, and either way it is the width it was read
+			// at — a section centred with `margin: 0 auto` came out flush left.
+			// Equal gaps on both sides is what centring looks like, and `auto`
+			// is what keeps it centred at every other width.
+			const gapLeft = Math.round(child.geometry.x - left);
+			const gapRight = Math.round(right - (child.geometry.x + child.geometry.w));
+			if (net === 0 && gapLeft > 1 && Math.abs(gapLeft - gapRight) <= 1) {
+				centred.add(child.id);
+				continue;
+			}
+
+			if (net === 0) continue;
 			if (Math.abs(child.geometry.w + net - inner) <= 1) plan.set(child.id, net);
 		}
 	})(root);
