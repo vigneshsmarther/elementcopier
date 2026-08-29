@@ -788,6 +788,12 @@ export function capture(rootEl, options = {}) {
 		return { names: [...names], written };
 	}
 
+	/** Every track a raw pixel length: a used value wearing an author's clothes. */
+	function isMeasuredTrackList(value) {
+		const tracks = String(value || '').trim().split(/\s+/);
+		return tracks.length > 0 && tracks.every((t) => /^[\d.]+px$/.test(t));
+	}
+
 	function baseLayer(el, isRoot, sliderManaged = false) {
 		// Properties recorded for the root that no stylesheet rule declared, so
 		// the rule scan below cannot discover them.
@@ -864,6 +870,24 @@ export function capture(rootEl, options = {}) {
 			props[prop] = entry.value;
 		}
 
+		// A grid template of bare pixel tracks is what the browser worked out,
+		// never what anyone wrote: an author writes `1fr`, `auto`, `minmax()`
+		// or a `repeat()`. Recorded as authored it pins every row to the height
+		// the text happened to need at the width it was measured at, and a
+		// phone one size larger clips its cards.
+		// And a size in pixels that no rule ever wrote is the same thing: the
+		// box the element happened to occupy at the width it was read at. A
+		// heading recorded as `width: 351px` on a 375px phone keeps that width
+		// on a 414px one and wraps its text a word early. Only sizes a rule
+		// actually states are kept — except an image's, where the measurement
+		// is the only thing that knows the size.
+		const SIZES = /^(width|height|max-width|min-width|flex-basis)$/;
+		const stated = names.filter((p) => {
+			if (/^grid-template-(rows|columns)$/.test(p) && isMeasuredTrackList(props[p])) return false;
+			if (!isImage && SIZES.test(p) && /px$/.test(String(props[p]).trim()) && !written.has(p)) return false;
+			return true;
+		});
+
 		return {
 			state: 'base',
 			trigger: null,
@@ -872,7 +896,7 @@ export function capture(rootEl, options = {}) {
 			props,
 			// A few longhands (background-position-x/y) are enumerable on
 			// el.style but not on computed style; keep only names with a value.
-			authored: [...names, ...rootExtras]
+			authored: [...stated, ...rootExtras]
 				.filter((p) => p in props)
 				.filter((p) => !(sliderManaged && SLIDER_MANAGED.includes(p))),
 			important: [],

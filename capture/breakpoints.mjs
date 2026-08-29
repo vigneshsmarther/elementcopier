@@ -30,6 +30,12 @@ export const BREAKPOINTS = [
  */
 const MEASURED_ONLY = /^(inline|block)-size$|^(min|max)-(inline|block)-size$|^(margin|padding|border|inset)-(inline|block)|^(perspective|transform)-origin$/;
 
+/** Every track a raw pixel length: a used value wearing an author's clothes. */
+function isMeasuredTrackList(value) {
+	const tracks = String(value || '').trim().split(/\s+/);
+	return tracks.length > 0 && tracks.every((t) => /^[\d.]+px$/.test(t));
+}
+
 function flatten(node, out = []) {
 	out.push(node);
 	for (const child of node.children || []) flatten(child, out);
@@ -62,11 +68,15 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false)
 		const wider = (a[i].layers || []).filter(
 			(l) => l.state === 'base' && l.target === 'self' && l.media && l.media.max_width >= appliesUpTo
 		);
+		// Only what a wider layer actually states. Its `props` also carry the
+		// whole computed style, none of which is emitted, and treating that as
+		// something to take back marked a measured `width: 456px` as authored
+		// and pinned a heading to the box it was read in.
 		const effective = { ...wideBase.props };
 		const restated = new Set();
 		for (const layer of wider) {
-			for (const [prop, value] of Object.entries(layer.props)) {
-				effective[prop] = value;
+			for (const prop of layer.authored || []) {
+				effective[prop] = layer.props[prop];
 				restated.add(prop);
 			}
 		}
@@ -74,6 +84,11 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false)
 		const props = {};
 		for (const [prop, value] of Object.entries(narrowBase.props)) {
 			if (MEASURED_ONLY.test(prop)) continue;
+			// A grid template of bare pixel tracks is what the browser worked
+			// out, never what anyone wrote. Carried into a breakpoint it pins
+			// every row to the height the text needed at the one width it was
+			// read at, so a phone a size larger clips its cards.
+			if (/^grid-template-(rows|columns)$/.test(prop) && isMeasuredTrackList(value)) continue;
 			if (effective[prop] !== value) props[prop] = value;
 		}
 		if (!Object.keys(props).length) continue;
@@ -98,6 +113,12 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false)
 			if (measured > 0 && viewport > 0) {
 				const pct = (value) => Math.round((value / viewport) * 10000) / 100 + '%';
 				props['max-width'] = pct(measured);
+				// The box is now expressed as a share of the screen. The pixel
+				// width beside it is only what the page happened to be when it
+				// was read, and it overrides the share — which is how a grid
+				// came out 300px wide on every phone, right on the one that is
+				// 375 and narrow on every other.
+				if (/px$/.test(String(props.width || '').trim())) delete props.width;
 				// The gutter beside it steps with the same framework rule —
 				// 32px at 1024 is 24px at 768 — so it has to scale with it or
 				// the box lands 8px off at the bottom of the band.
