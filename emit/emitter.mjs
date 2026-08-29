@@ -79,6 +79,12 @@ const BUTTON = {
 // Advanced-tab controls available on every widget.
 const UNIVERSAL = {
 	'padding': { control: '_padding', shape: DIM },
+	// A widget's own margin, and the only way to state one that holds. Elementor
+	// zeroes the gap between a container's children with `.e-con > .elementor-
+	// widget { margin-block-end: 0 }` — two classes, and a logical property, so
+	// a plain `margin-bottom` in the fallback sheet loses to it and every
+	// heading sits flush against the paragraph under it.
+	'margin': { control: '_margin', shape: DIM },
 	'border-radius': { control: '_border_radius', shape: DIM },
 	'box-shadow': { control: '_box_shadow_box_shadow', shape: 'box_shadow' },
 	'z-index': { control: '_z_index', shape: 'number' },
@@ -531,7 +537,12 @@ function dimensions(props, prefix, suffix = '') {
 	const left = side('left');
 	if (!top && !right && !bottom && !left) return null;
 
-	const unit = (top || right || bottom || left).u;
+	// One unit covers all four sides, so a zero must not be the side that picks
+	// it: `margin: 0 3.13%` read its unit off the top and wrote 3.13 *pixels*
+	// down each flank. A zero is the same length in any unit; the sides that
+	// carry a value are the ones that know which unit is meant.
+	const present = [top, right, bottom, left].filter(Boolean);
+	const unit = (present.find((s) => parseFloat(s.v) !== 0) || present[0]).u;
 	const vals = [top, right, bottom, left].map((x) => (x ? x.v : '0'));
 	return {
 		unit,
@@ -682,6 +693,7 @@ export function emit(ir, options = {}) {
 		? { root: ir.root, removed: 0, emptied: 0 }
 		: collapse(ir);
 	report.collapsed = removed + emptied;
+	collapseMargins(root, report);
 
 	// Ancestor-triggered hover: the controls live on the ancestor, the marker
 	// class on the child, so both ends must be known before either is written.
@@ -942,7 +954,7 @@ const RESPONSIVE_CONTROLS = new Set([
 	'width', 'height', 'min_height', 'padding', 'margin', 'border_radius',
 	'image_border_radius', 'object-fit', 'size', 'text_padding', 'align',
 	'content_width', '_padding', '_border_radius', '_z_index', '_element_width',
-	'_element_custom_width', '_flex_align_self',
+	'_element_custom_width', '_flex_align_self', '_margin',
 	'flex_direction', 'flex_justify_content', 'flex_align_items', 'flex_gap',
 	'flex_wrap', 'typography_typography', 'typography_font_size',
 	'typography_font_weight', 'typography_font_family', 'typography_line_height',
@@ -1076,9 +1088,25 @@ function applyFlowDirection(base, settings, node) {
 	// flex group aligns its children; this one aligns the container inside its
 	// parent, and it belongs to the `_flex` group declared in container.php.
 	// The wrong key is stored without complaint and simply never rendered.
-	const align = String(base.props['text-align'] || '').trim();
-	settings._flex_align_self =
-		align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'flex-end' : 'flex-start';
+	const selfAlign = (value) => {
+		const align = String(value || '').trim();
+		if (!align) return null;
+		return align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'flex-end' : 'flex-start';
+	};
+
+	settings._flex_align_self = selfAlign(base.props['text-align']) || 'flex-start';
+
+	// And at each breakpoint the source re-aligns at. A button centred only on
+	// a phone reaches Elementor as a flex item whose desktop `flex-start` is
+	// pinned across every width, so it stays hard against the left edge no
+	// matter what the mobile rule says about text.
+	for (const layer of node?.layers || []) {
+		if (layer.state !== 'base' || layer.target !== 'self' || !layer.media) continue;
+		const suffix = breakpointSuffix(layer.media);
+		if (!suffix) continue;
+		const value = selfAlign(layer.props['text-align']);
+		if (value) settings['_flex_align_self' + suffix] = value;
+	}
 }
 
 /**
@@ -1170,7 +1198,7 @@ function convertNode(node, ir, report, cssRules, options) {
 		// A breakpoint layer can often become a responsive control rather than
 		// a @media block, which keeps it editable in the panel.
 		if (layer.media && layer.state === 'base' && layer.target === 'self') {
-			const remaining = applyResponsive(layer, widgetType, settings, report);
+			const remaining = applyResponsive(layer, widgetType, settings, report, base?.props || {});
 			if (!remaining) continue;
 		}
 		applyConditional(node, layer, cls, report, cssRules, settings);
@@ -1329,6 +1357,21 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 		if (write(spec, c.build())) c.sides.forEach((s) => handled.add(s));
 	}
 
+	// A negative side margin widens a box in normal flow: the grid row that
+	// pulls back its container's gutter is 24px wider than the space it sits
+	// in, and its columns line up with the edge because of it. Elementor makes
+	// every container a flex item at `width: 100%`, and 100% is measured before
+	// the margin, so the pull-back only shifts the box and the row comes out
+	// 24px short — at every width, on every framework page. Give back what the
+	// margin took, unless the source stated a width of its own.
+	if (!widgetType && !authored.has('width')) {
+		const left = parseLength(props['margin-left'] || '');
+		const right = parseLength(props['margin-right'] || '');
+		const pull = (left && left.unit === 'px' && left.size < 0 ? -left.size : 0)
+			+ (right && right.unit === 'px' && right.size < 0 ? -right.size : 0);
+		if (pull > 0) push(cssRules, rule(`.${cls}.${cls}`, ['width'], { width: `calc(100% + ${pull}px)` }));
+	}
+
 	// Border is three controls driven by several longhands, so it does not fit
 	// the one-property-one-control loop below.
 	const borderProps = ['border-top-style', 'border-top-width', 'border-top-color'];
@@ -1428,7 +1471,7 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
  * Write a breakpoint layer into responsive controls where one exists.
  * Returns true if anything is left over and still needs a @media rule.
  */
-function applyResponsive(layer, widgetType, settings, report) {
+function applyResponsive(layer, widgetType, settings, report, baseProps = {}) {
 	const suffix = breakpointSuffix(layer.media);
 	if (suffix === null || suffix === '') return true; // desktop, or unmappable
 
@@ -1436,6 +1479,38 @@ function applyResponsive(layer, widgetType, settings, report) {
 	const props = layer.props;
 	let leftover = false;
 	const touched = responsiveTouched;
+	const authoredHere = new Set(layer.authored || Object.keys(props));
+	const handled = new Set();
+
+	// A breakpoint layer holds only what changed at that width. A four-sided
+	// control built from it alone invents a zero for every side that stayed
+	// the same, which is how a heading's `margin-top: -12.8px` turned into 0
+	// on a phone. The other three sides come from the base underneath.
+	const whole = { ...baseProps, ...props };
+
+	// Padding, margin and radius are four longhands driving one control, so
+	// they do not fit the one-property-one-control loop below. Without this the
+	// desktop value pinned across every breakpoint stays where the source
+	// stated a narrower one, and only the fallback sheet disagrees with it.
+	for (const [key, sides, build] of [
+		['padding', sideNames('padding'), () => dimensions(whole, 'padding')],
+		['margin', sideNames('margin'), () => dimensions(whole, 'margin')],
+		['border-radius', cornerNames(), () => radiusDimensions(whole)],
+	]) {
+		const spec = map[key] || UNIVERSAL[key];
+		if (!spec || !sides.some((s) => authoredHere.has(s))) continue;
+		// `margin: 0 auto` centres a box; written as zeros it does neither.
+		if (sides.some((s) => String(props[s]).trim() === 'auto')) continue;
+		const value = build();
+		if (!value) continue;
+		settings[spec.control + suffix] = value;
+		if (suffix === '_tablet' && !(spec.control + '_mobile' in touched)) {
+			settings[spec.control + '_mobile'] = value;
+		}
+		touched[spec.control + suffix] = true;
+		sides.forEach((s) => handled.add(s));
+		report.native++;
+	}
 
 	// Only what the source stated, exactly as the base layer is read. A layer
 	// measured at a narrower width carries a full computed style, and taking
@@ -1443,6 +1518,7 @@ function applyResponsive(layer, widgetType, settings, report) {
 	// a fluid section recorded as `max-width: 100%` also carries `width: 375px`,
 	// and whichever landed last decided the layout.
 	for (const prop of layer.authored || Object.keys(props)) {
+		if (handled.has(prop)) continue;
 		const spec = map[prop];
 		if (!spec) {
 			if (!isNoise(prop, props[prop])) leftover = true;
@@ -1455,6 +1531,19 @@ function applyResponsive(layer, widgetType, settings, report) {
 		else if (spec.shape === HEX) shaped = isTransparent(props[prop]) ? null : rgbToHex(props[prop]);
 
 		if (shaped === null) {
+			// The value leaves as CSS instead. But a wider breakpoint may have
+			// written this same control here — see the `_tablet` carry below —
+			// and that native setting would fight the CSS. `max-width: none` on
+			// a phone shapes into no slider, and left alone the tablet's
+			// `width: 960px` went on forcing a 960px box onto a 375px screen.
+			// Put the control back to what the desktop stated, which is what
+			// this breakpoint would have inherited had the wider one kept quiet.
+			const control = spec.control + suffix;
+			if (touched[control] === undefined && control in settings) {
+				if (spec.control in settings) settings[control] = settings[spec.control];
+				else delete settings[control];
+				touched[control] = true;
+			}
 			leftover = true;
 			continue;
 		}
@@ -1512,9 +1601,15 @@ function applyConditional(node, layer, cls, report, cssRules, settings) {
 
 	// Pseudo layers carry a full computed style; `authored` is the index into
 	// the handful of properties someone actually wrote.
+	// A breakpoint layer that exists to take a wider breakpoint's statement back
+	// says so with the very values the filter throws away: `margin-left: 0`,
+	// `max-width: none`. Read as initials they look like shorthand residue; read
+	// against the rule still in force at this width they are the whole point.
+	const undoes = new Set(layer.undoes || []);
+
 	const candidates = (layer.authored || Object.keys(props)).filter((p) => !consumed.has(p));
 	let names = candidates.filter(
-		(p) => isState || (drawnPseudo && ANIMATED.has(p)) || !isNoise(p, props[p])
+		(p) => isState || undoes.has(p) || (drawnPseudo && ANIMATED.has(p)) || !isNoise(p, props[p])
 	);
 
 	// A glyph from an icon font cannot render on a site without that font.
@@ -1780,6 +1875,78 @@ let responsiveTouched = {};
 let descendantPlan = new Map();
 let inlineRunPlan = new Set();
 let carouselPlan = new Map();
+
+/**
+ * Do by hand what Elementor's containers stopped doing: collapse margins.
+ *
+ * In normal flow a parent's top and bottom margins are adjoining to its first
+ * and last child's, and adjoining margins collapse to the larger of the two.
+ * Elementor makes every container a flex container, where they do not collapse
+ * at all, so the two margins add up: a paragraph with `margin-bottom: 18px`
+ * ending a block with `margin-bottom: 40px` leaves 58px of air where the source
+ * left 40, and the gap grows with every level of nesting.
+ *
+ * Only the case the source actually collapsed is emulated — a block parent with
+ * nothing on that edge to keep the margins apart.
+ */
+function collapseMargins(root, report) {
+	const selfBase = (node) =>
+		(node.layers || []).find((l) => l.state === 'base' && l.target === 'self' && !l.media);
+
+	const px = (value) => {
+		const length = parseLength(String(value ?? ''));
+		return length && length.unit === 'px' ? length.size : null;
+	};
+
+	const state = (node, edge) => {
+		const layer = selfBase(node);
+		if (!layer) return null;
+		const props = layer.props;
+		// Padding, a border or a scroll container on that edge keeps the two
+		// margins apart, and then nothing collapsed in the source either.
+		if (px(props[`padding-${edge}`]) !== 0) return null;
+		if (px(props[`border-${edge}-width`]) !== 0) return null;
+		if (!/^(visible|)$/.test(String(props['overflow-y'] ?? '').trim())) return null;
+		const display = String(props.display ?? 'block').trim();
+		if (display !== 'block' && display !== 'list-item') return null;
+		return layer;
+	};
+
+	let collapsed = 0;
+
+	(function walk(node) {
+		for (const child of node.children || []) walk(child);
+
+		const kids = node.children || [];
+		if (!kids.length) return;
+
+		for (const [edge, kid] of [['top', kids[0]], ['bottom', kids[kids.length - 1]]]) {
+			const parent = state(node, edge);
+			const inner = selfBase(kid);
+			if (!parent || !inner) continue;
+			// A child that establishes its own formatting context — a flex or
+			// grid box, a float, anything positioned — never had an adjoining
+			// margin to collapse.
+			const display = String(inner.props.display ?? 'block').trim();
+			if (display !== 'block' && display !== 'list-item') continue;
+			if (/absolute|fixed/.test(String(inner.props.position ?? ''))) continue;
+
+			const outer = px(parent.props[`margin-${edge}`]) ?? 0;
+			const child = px(inner.props[`margin-${edge}`]);
+			if (child === null || child <= 0 || outer < 0) continue;
+
+			parent.props[`margin-${edge}`] = Math.max(outer, child) + 'px';
+			inner.props[`margin-${edge}`] = '0px';
+			for (const [layer, prop] of [[parent, `margin-${edge}`], [inner, `margin-${edge}`]]) {
+				layer.authored = layer.authored || [];
+				if (!layer.authored.includes(prop)) layer.authored.push(prop);
+			}
+			collapsed++;
+		}
+	})(root);
+
+	if (collapsed) report.notes.push(`collapsed ${collapsed} adjoining margin(s) Elementor's flex containers would have added up`);
+}
 
 function isNoise(prop, value) {
 	if (prop.startsWith('-webkit-') || prop.startsWith('-moz-')) return true;

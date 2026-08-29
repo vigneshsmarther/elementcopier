@@ -15,6 +15,16 @@ export const BREAKPOINTS = [
 	{ label: 'mobile', measureAt: 375, appliesUpTo: 767 },
 ];
 
+/**
+ * Properties a measured layer must never carry.
+ *
+ * Logical properties are aliases: writing `inline-size: 375px` beside the
+ * physical `width` pins the box to the width it happened to be measured at.
+ * `perspective-origin` and `transform-origin` come back as resolved pixel
+ * pairs, which say where the box was, not what anyone wrote.
+ */
+const MEASURED_ONLY = /^(inline|block)-size$|^(min|max)-(inline|block)-size$|^(margin|padding|border|inset)-(inline|block)|^(perspective|transform)-origin$/;
+
 function flatten(node, out = []) {
 	out.push(node);
 	for (const child of node.children || []) flatten(child, out);
@@ -37,9 +47,29 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
 		const narrowBase = (b[i].layers || []).find((l) => l.state === 'base' && l.target === 'self');
 		if (!wideBase || !narrowBase) continue;
 
+		// What is already in force at this width, not merely what the desktop
+		// said. A breakpoint covers everything below it — `max-width: 1024px`
+		// applies on a phone too — so a value that changes at tablet and then
+		// returns to its desktop value on a phone still has to be written down.
+		// Compared against the desktop alone it looks unchanged, and the tablet
+		// value goes on applying at 375: that is how a 960px-wide container
+		// reached a 375px screen.
+		const wider = (a[i].layers || []).filter(
+			(l) => l.state === 'base' && l.target === 'self' && l.media && l.media.max_width >= appliesUpTo
+		);
+		const effective = { ...wideBase.props };
+		const restated = new Set();
+		for (const layer of wider) {
+			for (const [prop, value] of Object.entries(layer.props)) {
+				effective[prop] = value;
+				restated.add(prop);
+			}
+		}
+
 		const props = {};
 		for (const [prop, value] of Object.entries(narrowBase.props)) {
-			if (wideBase.props[prop] !== value) props[prop] = value;
+			if (MEASURED_ONLY.test(prop)) continue;
+			if (effective[prop] !== value) props[prop] = value;
 		}
 		if (!Object.keys(props).length) continue;
 
@@ -48,17 +78,36 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
 		// read at 1024 overflows a 768 screen. Below its widest layout a design
 		// is proportional — a container with padding — so the share of the
 		// viewport holds across the range where the pixel count does not.
-		if (i === 0 && typeof props['max-width'] === 'string' && props['max-width'].endsWith('px')) {
-			const measured = parseFloat(props['max-width']);
+		//
+		// This is not only the root's problem. Bootstrap steps `.container`
+		// down at 992, inside Elementor's tablet band, so one layer has to
+		// stand for two of the framework's own values: 960px read at 1024 is
+		// 93.75% of it, which is 720px at 768 — Bootstrap's next step exactly.
+		// Only a box that is most of the viewport is treated this way; a card
+		// with a deliberate 300px cap is a fixed width and stays one.
+		const cap = parseFloat(props['max-width']);
+		const share = cap / (narrow.meta?.viewport?.width || Infinity);
+		if (typeof props['max-width'] === 'string' && props['max-width'].endsWith('px') && (i === 0 || share >= 0.6)) {
+			const measured = cap;
 			const viewport = narrow.meta?.viewport?.width || 0;
 			if (measured > 0 && viewport > 0) {
-				props['max-width'] = Math.round((measured / viewport) * 10000) / 100 + '%';
+				const pct = (value) => Math.round((value / viewport) * 10000) / 100 + '%';
+				props['max-width'] = pct(measured);
+				// The gutter beside it steps with the same framework rule —
+				// 32px at 1024 is 24px at 768 — so it has to scale with it or
+				// the box lands 8px off at the bottom of the band.
+				for (const side of ['margin-left', 'margin-right']) {
+					const gutter = parseFloat(props[side]);
+					if (String(props[side] || '').endsWith('px') && gutter > 0) props[side] = pct(gutter);
+				}
 			}
 		}
 
 		// Only what the source states: a measured layer carries a full computed
 		// style, and treating all of it as authored writes used values back.
-		const authored = [...new Set([...(narrowBase.authored || []), ...(wideBase.authored || [])])]
+		// A property a wider breakpoint stated counts as authored here as well:
+		// this layer exists to take that statement back.
+		const authored = [...new Set([...(narrowBase.authored || []), ...(wideBase.authored || []), ...restated])]
 			.filter((prop) => prop in props);
 		if (!authored.length) continue;
 
@@ -69,6 +118,9 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
 			media: { max_width: appliesUpTo },
 			props,
 			authored,
+			// The properties this layer exists to take back. They usually hold
+			// initial values, which the emitter would otherwise drop as residue.
+			undoes: [...restated].filter((prop) => prop in props),
 			important: [],
 			origin: { selector: `(measured at ${narrow.meta?.viewport?.width}px)`, specificity: [0, 0, 0], sheet: null, order: -1 },
 		});

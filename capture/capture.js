@@ -633,10 +633,26 @@ export function capture(rootEl, options = {}) {
 		const carried = [];
 		for (const prop of INLINE_CARRY) {
 			const value = own.getPropertyValue(prop);
-			if (!value || value === parent.getPropertyValue(prop)) continue;
-			// Every inline element differs from a block parent here, and
-			// `inline` is what an inline element is anyway.
-			if (prop === 'display' && value === 'inline') continue;
+			if (!value) continue;
+			// `display` is the one property the parent cannot be compared
+			// against: a `<span>` set to `display: block` inside a block parent
+			// matches it exactly, and is skipped — so the span rejoins the
+			// heading's line box and takes the heading's line-height with it,
+			// which grew a two-line title from 78px to 94px. What matters is
+			// that it differs from what a span is by default.
+			if (prop === 'display') {
+				if (value === 'inline') continue;
+			} else if (value === parent.getPropertyValue(prop)) {
+				continue;
+			}
+			// A block box that is its parent's only child has both its vertical
+			// margins adjoining the parent's, and adjoining margins collapse:
+			// in the source they occupy no space at all. Carried across they
+			// would, and the heading grows by exactly the margin.
+			if (prop === 'margin-top' || prop === 'margin-bottom') {
+				if (own.display === 'block' && el.parentElement.childElementCount === 1
+					&& !el.parentElement.textContent.replace(el.textContent, '').trim()) continue;
+			}
 			carried.push(`${prop}: ${value}`);
 		}
 		if (!carried.length) return;

@@ -58,6 +58,44 @@ function isTrivial(prop, value) {
  * are one element carrying a border, a radius and a pair of pseudo-elements,
  * so a test on children alone deletes the whole design and leaves the labels.
  */
+/** A text run with no words in it — a trailing `<br><br>` and nothing else. */
+function isBreakRun(node) {
+	if (node.role !== 'text' || node.children.length || node.asset) return false;
+	const text = String(node.content?.text ?? node.content?.html ?? '');
+	return !text.replace(/<[^>]*>/g, '').trim();
+}
+
+/**
+ * Keep the space a trailing break run occupies, and drop the run.
+ *
+ * As a widget of its own it becomes a heading holding `<br><br>`, two full line
+ * boxes — twice the space the breaks take in the source, where they end the
+ * line the inline-block beside them started. Deleting it outright is no better:
+ * the breaks do hold the section open, and the box comes out short by exactly
+ * as much. So measure what they occupy — whatever the parent's box holds below
+ * the last child that was laid out — and give that back as padding.
+ */
+function absorbBreakRun(parent, run) {
+	const box = parent.geometry;
+	if (!box) return false;
+
+	const laid = parent.children.filter((child) => child !== run && child.geometry);
+	if (!laid.length) return false;
+	const last = laid[laid.length - 1];
+
+	const residual = Math.round((box.y + box.h) - (last.geometry.y + last.geometry.h));
+	if (residual <= 0) return false;
+
+	const layer = parent.layers.find((l) => l.state === 'base' && l.target === 'self' && !l.media);
+	if (!layer) return false;
+
+	const current = parseFloat(layer.props['padding-bottom']) || 0;
+	layer.props['padding-bottom'] = current + residual + 'px';
+	layer.authored = layer.authored || [];
+	if (!layer.authored.includes('padding-bottom')) layer.authored.push('padding-bottom');
+	return true;
+}
+
 function isEmpty(node, triggers, initials) {
 	if (node.role !== 'box') return false;
 	if (node.children.length || node.content || node.asset) return false;
@@ -91,6 +129,11 @@ export function collapse(ir) {
 		node.children = node.children
 			.map((child) => visit(child, false))
 			.filter((child) => {
+				if (child && isBreakRun(child) && !triggers.has(child.id)) {
+					absorbBreakRun(node, child);
+					emptied++;
+					return false;
+				}
 				if (child && isEmpty(child, triggers, initials)) {
 					emptied++;
 					return false;
