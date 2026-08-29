@@ -700,6 +700,7 @@ export function emit(ir, options = {}) {
 	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
 	captureWidth = Number(ir.meta?.viewport?.width) || 1280;
 	carouselPlan = planCarousels(root, report);
+	marginSizes = planMarginSizing(root);
 	inlineRunPlan = planInlineRuns(root);
 
 	const elements = [convertNode(root, ir, report, cssRules, options)];
@@ -992,6 +993,97 @@ function mediaWrap(text, media) {
 	return condition ? '@media ' + condition + ' {' + String.fromCharCode(10) + text + String.fromCharCode(10) + '}' : text;
 }
 
+/**
+ * A list whose every item is an icon beside a line of text.
+ *
+ * This is what Elementor's own Icon List renders, and half the kits on the
+ * market use it. Sent to a text editor the whole list vanishes — a widget
+ * takes no children — so the ticks and their labels simply were not there.
+ */
+function iconListItems(node) {
+	const items = [];
+	for (const child of node.children || []) {
+		if (child.role !== 'text') return null;
+		const html = child.content?.html || '';
+		const text = (child.content?.text || '').trim();
+		if (!text) return null;
+		const classes = [...html.matchAll(/class="([^"]*)"/g)]
+			.flatMap((m) => m[1].split(/\s+/))
+			.filter((c) => /^fa[srlbd]?$|^fa-/.test(c));
+		items.push({ text, classes, node: child });
+	}
+	return items.length ? items : null;
+}
+
+function isIconList(node) {
+	const items = iconListItems(node);
+	return !!items && items.every((i) => i.classes.length);
+}
+
+function iconListWidget(node, settings, report) {
+	const items = iconListItems(node) || [];
+	settings.icon_list = items.map((item, i) => {
+		const icon = iconSetting({ id: node.id, content: { classes: item.classes } }, report);
+		return {
+			_id: (String(node.id).replace(/\W/g, '') + i).slice(-7),
+			text: item.text,
+			selected_icon: icon || { value: 'fas fa-check', library: 'fa-solid' },
+			link: { url: '', is_external: '', nofollow: '', custom_attributes: '' },
+		};
+	});
+
+	// The icon and the label are styled separately, and neither is styled on
+	// the <li>: the item inherits 16px from the page while its icon is 30px
+	// green and its text 20px. Both are already written into the markup the
+	// capture carried, which is the only place that knows them apart.
+	const declared = (html, tagClass) => {
+		const tag = new RegExp(`<[a-z]+[^>]*class="[^"]*${tagClass}[^"]*"[^>]*style="([^"]*)"`, 'i');
+		const found = tag.exec(html || '');
+		if (!found) return {};
+		return Object.fromEntries(
+			found[1].split(';').map((d) => d.split(':').map((s) => s.trim())).filter((d) => d.length === 2)
+		);
+	};
+
+	const first = items[0];
+	if (first) {
+		const icon = declared(first.node.content?.html, 'elementor-icon-list-icon');
+		const iconGlyph = declared(first.node.content?.html, 'fa-');
+		const label = declared(first.node.content?.html, 'elementor-icon-list-text');
+
+		const iconColor = iconGlyph.color || icon.color;
+		if (iconColor && !isTransparent(iconColor)) settings.icon_color = rgbToHex(iconColor);
+
+		const iconSize = parseLength(iconGlyph['font-size'] || icon['font-size'] || '');
+		if (iconSize) settings.icon_size = { unit: iconSize.unit, size: iconSize.size, sizes: [] };
+
+		// The label usually declares no colour of its own — it inherits the
+		// item's. Leaving it unset hands the list to Elementor's accent colour,
+		// which turned every line of body text pink.
+		const own = first.node.layers.find((l) => l.state === 'base' && l.target === 'self' && !l.media);
+		const textColor = label.color || own?.props?.color;
+		if (textColor && !isTransparent(textColor)) settings.text_color = rgbToHex(textColor);
+		const textSize = parseLength(label['font-size'] || '');
+		const textLead = parseLength(label['line-height'] || '');
+		if (textSize || textLead) {
+			settings.icon_typography_typography = 'custom';
+			if (textSize) settings.icon_typography_font_size = { unit: textSize.unit, size: textSize.size, sizes: [] };
+			if (textLead) settings.icon_typography_line_height = { unit: textLead.unit, size: textLead.size, sizes: [] };
+		}
+	}
+
+	// The gap between items belongs to the widget in the source too, so no rule
+	// declares it. What the items were drawn at does say: the space one item
+	// leaves before the next one starts.
+	const boxes = items.map((i) => i.node.geometry).filter(Boolean);
+	if (boxes.length > 1) {
+		const spacing = Math.round(boxes[1].y - (boxes[0].y + boxes[0].h));
+		if (spacing > 0) settings.space_between = { unit: 'px', size: spacing, sizes: [] };
+	}
+
+	report.native += settings.icon_list.length;
+}
+
 function widgetFor(node) {
 	switch (node.role) {
 		case 'text': {
@@ -1001,7 +1093,7 @@ function widgetFor(node) {
 		case 'media': return 'image';
 		case 'link': return looksLikeButton(node) ? 'button' : 'heading';
 		case 'icon': return 'icon';
-		case 'list': return 'text-editor';
+		case 'list': return isIconList(node) ? 'icon-list' : 'text-editor';
 		default: return null; // box / component -> container
 	}
 }
@@ -1212,6 +1304,8 @@ function convertNode(node, ir, report, cssRules, options) {
 		settings.editor = node.content?.html
 			? `<p>${node.content.html}</p>`
 			: `<p>${node.content?.text || ''}</p>`;
+	} else if (widgetType === 'icon-list') {
+		iconListWidget(node, settings, report);
 	} else if (widgetType === 'image') {
 		const asset = ir.assets[node.asset];
 		settings.image = asset?.local_id
@@ -1291,7 +1385,7 @@ function convertNode(node, ir, report, cssRules, options) {
 		el.elements = []; // widgets take no children
 		// A widget with children in the source loses them; say so. An inline
 		// run is the exception: its children are in the markup, not lost.
-		if (node.children.length && !inlineRun) {
+		if (node.children.length && !inlineRun && widgetType !== 'icon-list') {
 			report.unsupported.push({
 				node: node.id,
 				reason: `${widgetType} cannot hold ${node.children.length} child node(s)`,
@@ -1318,6 +1412,14 @@ function convertNode(node, ir, report, cssRules, options) {
 				unit: (rowGap || colGap || { unit: 'px' }).unit,
 			};
 		}
+		// Elementor's containers are "boxed" unless told otherwise, which caps
+		// their content at 1140px and centres it. Nothing in the source said
+		// so: a full-width row came out 1140 wide with 70px of air either side,
+		// and its columns shrank to match — which on this kit squeezed a
+		// three-line heading onto four. A cap the source really has arrives as
+		// its own `max-width`, so saying "full" here loses nothing.
+		if (settings.content_width === undefined) settings.content_width = 'full';
+
 		// Elementor gives inner containers 10px padding unless told otherwise.
 		if (!('padding' in settings)) {
 			settings.padding = { unit: 'px', top: '0', right: '0', bottom: '0', left: '0', isLinked: true };
@@ -1368,19 +1470,20 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 		if (write(spec, c.build())) c.sides.forEach((s) => handled.add(s));
 	}
 
-	// A negative side margin widens a box in normal flow: the grid row that
-	// pulls back its container's gutter is 24px wider than the space it sits
-	// in, and its columns line up with the edge because of it. Elementor makes
-	// every container a flex item at `width: 100%`, and 100% is measured before
-	// the margin, so the pull-back only shifts the box and the row comes out
-	// 24px short — at every width, on every framework page. Give back what the
-	// margin took, unless the source stated a width of its own.
-	if (!widgetType && !authored.has('width')) {
-		const left = parseLength(props['margin-left'] || '');
-		const right = parseLength(props['margin-right'] || '');
-		const pull = (left && left.unit === 'px' && left.size < 0 ? -left.size : 0)
-			+ (right && right.unit === 'px' && right.size < 0 ? -right.size : 0);
-		if (pull > 0) push(cssRules, rule(`.${cls}.${cls}`, ['width'], { width: `calc(100% + ${pull}px)` }));
+	// A side margin resizes a box in normal flow. A negative one widens it —
+	// the grid row that pulls back its container's gutter is 24px wider than
+	// the space it sits in, and its columns line up with the edge because of
+	// it. A positive one narrows it, which is how this kit holds a heading to
+	// 430px inside a 450px column so it breaks onto four lines.
+	//
+	// Elementor makes every container a flex item at `width: 100%`, and 100% is
+	// measured before the margin. So neither happens: the negative margin only
+	// shifts the box, and the positive one pushes it over its parent's edge
+	// instead of shrinking it. Both need the width saying out loud.
+	if (!widgetType && !authored.has('width') && marginSizes.has(node.id)) {
+		const net = marginSizes.get(node.id);
+		const width = net < 0 ? `calc(100% + ${-net}px)` : `calc(100% - ${net}px)`;
+		push(cssRules, rule(`.${cls}.${cls}`, ['width'], { width }));
 	}
 
 	// Border is three controls driven by several longhands, so it does not fit
@@ -1408,6 +1511,20 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 		// `max-width: 100%` is the reset every grid framework applies, and
 		// letting it land last turns a half-width column into a full one.
 		if (prop === 'max-width' && authored.has('width')) continue;
+
+		// A cap that binds is a width; a cap that does not is only a cap.
+		// `max-width` shares Elementor's `width` control, which is right when
+		// the box fills its cap — the usual `max-width: 1140px` on a container
+		// 1140px wide. Here the kit caps its rows at 1700px inside a 1280px
+		// page, and mapping that to a width made a 1700px box: the row
+		// overflowed its container and dragged every column out with it.
+		if (prop === 'max-width' && !widgetType) {
+			const cap = parseLength(props['max-width'] || '');
+			const used = parseLength(props.width || '');
+			// Left unhandled, so it leaves as a plain `max-width` in the sheet.
+			if (cap && used && cap.unit === 'px' && used.unit === 'px' && Math.abs(cap.size - used.size) > 1) continue;
+		}
+
 		const spec = map[prop] || (bridgeEnabled ? BRIDGE[prop] : null) || UNIVERSAL[prop];
 		const value = props[prop];
 		if (!spec) continue;
@@ -1889,6 +2006,7 @@ let responsiveTouched = {};
 let descendantPlan = new Map();
 let inlineRunPlan = new Set();
 let carouselPlan = new Map();
+let marginSizes = new Map();
 
 /**
  * Do by hand what Elementor's containers stopped doing: collapse margins.
@@ -1903,6 +2021,46 @@ let carouselPlan = new Map();
  * Only the case the source actually collapsed is emulated — a block parent with
  * nothing on that edge to keep the margins apart.
  */
+/**
+ * Which boxes their side margins actually resized, and by how much.
+ *
+ * A margin resizes a box in normal flow — negative widens, positive narrows —
+ * and Elementor's `width: 100%` on every container stops both, because 100% is
+ * measured before the margin. But saying the width out loud everywhere a
+ * margin exists is wrong: plenty of margins sit on boxes that were never full
+ * width to begin with, and there the correction shrinks them twice.
+ *
+ * The source settles it. If the box plus its margins fills the parent's content
+ * box, the margin was doing the sizing and has to keep doing it.
+ */
+function planMarginSizing(root) {
+	const plan = new Map();
+	const px = (value) => {
+		const length = parseLength(String(value || ''));
+		return length && length.unit === 'px' ? length.size : 0;
+	};
+	const base = (node) => node.layers.find((l) => l.state === 'base' && l.target === 'self' && !l.media);
+
+	(function walk(node) {
+		const parentBox = node.geometry;
+		const parentBase = base(node);
+		for (const child of node.children || []) {
+			walk(child);
+			if (child.role !== 'box' || !parentBox || !child.geometry || !parentBase) continue;
+			const own = base(child);
+			if (!own) continue;
+
+			const net = px(own.props['margin-left']) + px(own.props['margin-right']);
+			if (net === 0) continue;
+
+			const inner = parentBox.w - px(parentBase.props['padding-left']) - px(parentBase.props['padding-right']);
+			if (Math.abs(child.geometry.w + net - inner) <= 1) plan.set(child.id, net);
+		}
+	})(root);
+
+	return plan;
+}
+
 function collapseMargins(root, report) {
 	const selfBase = (node) =>
 		(node.layers || []).find((l) => l.state === 'base' && l.target === 'self' && !l.media);

@@ -1050,7 +1050,12 @@ export function capture(rootEl, options = {}) {
 	// Typography an Elementor widget replaces with its own defaults. A source
 	// element inherits these and declares none of them, so they are lost unless
 	// the rendered value is recorded.
-	const TEXT_INHERITED = ['font-size', 'font-weight', 'font-style'];
+	// `line-height` and `letter-spacing` belong here as much as size does, and
+	// for the same reason: a paragraph almost never states its own leading — it
+	// inherits it from the stylesheet's base rule and declares nothing. An
+	// Elementor widget then supplies its own, and three lines of body text that
+	// stood 26px apart come out at 18 and look cramped everywhere on the page.
+	const TEXT_INHERITED = ['font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing'];
 
 	// Properties whose computed value is a *used* value: the browser reports
 	// the pixels it resolved to, not what was written. A grid authored as
