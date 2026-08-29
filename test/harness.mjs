@@ -1,7 +1,7 @@
 /** Shared test rig: static server + capture in a real browser. */
 
 import { chromium } from 'playwright';
-import { BREAKPOINTS, mergeBreakpoint } from '../capture/breakpoints.mjs';
+import { BREAKPOINTS, mergeBreakpoint, refineBand } from '../capture/breakpoints.mjs';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -209,11 +209,18 @@ async function captureSettled(page, selector, modulePath) {
 	// shows. Rendering at the width and reading what came out cannot be wrong
 	// in that way.
 	const view = page.viewportSize();
-	for (const bp of BREAKPOINTS) {
-		await page.setViewportSize({ width: bp.measureAt, height: view.height });
+	const measure = async (width) => {
+		await page.setViewportSize({ width, height: view.height });
 		await page.waitForTimeout(600);
 		await page.addScriptTag({ content: asClassicScript(modulePath) });
-		mergeBreakpoint(ir, await grab(), bp.appliesUpTo, bp.label);
+		return grab();
+	};
+
+	for (const bp of BREAKPOINTS) {
+		const reading = await measure(bp.measureAt);
+		mergeBreakpoint(ir, reading, bp.appliesUpTo, bp.label);
+		// A band Elementor draws is not a band the source has to respect.
+		await refineBand(ir, bp, reading, measure);
 	}
 	await page.setViewportSize(view);
 

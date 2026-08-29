@@ -8,7 +8,12 @@
 
 /** Elementor's own breakpoints, and a width inside each worth measuring at. */
 export const BREAKPOINTS = [
-	{ label: 'tablet', measureAt: 1024, appliesUpTo: 1024 },
+	// `floor` is the bottom of the band. A source is free to change inside it —
+	// Bootstrap steps `.container` and its grid at 992, in the middle of
+	// Elementor's 768-to-1024 tablet — and one layer cannot hold both values.
+	// A width can be recorded as a share of the viewport and scale across the
+	// band; a column count cannot, it steps. So the floor is measured too.
+	{ label: 'tablet', measureAt: 1024, appliesUpTo: 1024, floor: 768 },
 	// Measured at a real phone width rather than at the top of the range: a
 	// value read at 767 and applied down to 320 is a value the narrow end
 	// never had.
@@ -31,7 +36,7 @@ function flatten(node, out = []) {
 	return out;
 }
 
-export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
+export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false) {
 	const notes = (wide.meta.breakpoint_notes = wide.meta.breakpoint_notes || []);
 	const a = flatten(wide.root);
 	const b = flatten(narrow.root);
@@ -116,6 +121,9 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
 			trigger: null,
 			target: 'self',
 			media: { max_width: appliesUpTo },
+			// An exact layer names a width that is nobody's breakpoint, so it
+			// must leave as a media rule rather than an Elementor control.
+			exact,
 			props,
 			authored,
 			// The properties this layer exists to take back. They usually hold
@@ -128,4 +136,65 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label) {
 	}
 
 	notes.push(`${label}: ${changed} node(s) differ`);
+}
+
+/** The base self layer of every node, in tree order. */
+function baseLayers(ir) {
+	return flatten(ir.root).map((node) =>
+		(node.layers || []).find((l) => l.state === 'base' && l.target === 'self')
+	);
+}
+
+/** Do two renderings disagree about anything the source stated? */
+function readingsDiffer(a, b) {
+	const x = baseLayers(a);
+	const y = baseLayers(b);
+	if (x.length !== y.length) return true;
+
+	for (let i = 0; i < x.length; i++) {
+		if (!x[i] || !y[i]) continue;
+		const names = new Set([...(x[i].authored || []), ...(y[i].authored || [])]);
+		for (const prop of names) {
+			if (MEASURED_ONLY.test(prop)) continue;
+			// A length differs at every width by definition; what marks a real
+			// step is a keyword or a track list changing shape.
+			if (/^-?[\d.]+(px|%|em|rem)?$/.test(String(x[i].props[prop] ?? ''))) continue;
+			if (x[i].props[prop] !== y[i].props[prop]) return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Find where inside a band the source actually changes, and record it.
+ *
+ * Elementor's bands and a framework's are not the same bands. Reading the
+ * source's `@media` rules would say where its authors put the edge, but a rule
+ * inside `@media` still loses to a plainer rule with higher specificity, so the
+ * edge that matters is the one the page shows. Render at the bottom of the
+ * band; if it disagrees with the top, bisect for the width where it flips.
+ *
+ * The layer this records carries a `max_width` that is nobody's breakpoint, so
+ * it leaves as a plain media rule rather than an Elementor control.
+ */
+export async function refineBand(ir, bp, topReading, measure) {
+	if (!bp.floor) return;
+	const notes = (ir.meta.breakpoint_notes = ir.meta.breakpoint_notes || []);
+
+	const atFloor = await measure(bp.floor);
+	if (!readingsDiffer(topReading, atFloor)) return;
+
+	// The largest width that still looks like the floor. Eight steps take
+	// 768-to-1024 down to the exact pixel, and they only ever run on a section
+	// that changes inside the band.
+	let lo = bp.floor;
+	let hi = bp.measureAt;
+	for (let i = 0; i < 8 && hi - lo > 1; i++) {
+		const mid = Math.round((lo + hi) / 2);
+		if (readingsDiffer(topReading, await measure(mid))) lo = mid;
+		else hi = mid;
+	}
+
+	mergeBreakpoint(ir, atFloor, lo, `${bp.label} floor`, true);
+	notes.push(`${bp.label}: the source changes again at ${lo + 1}px, measured at ${bp.floor}`);
 }

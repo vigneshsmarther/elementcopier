@@ -1474,6 +1474,9 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 function applyResponsive(layer, widgetType, settings, report, baseProps = {}) {
 	const suffix = breakpointSuffix(layer.media);
 	if (suffix === null || suffix === '') return true; // desktop, or unmappable
+	// A layer measured at an edge the source chose, not one Elementor knows
+	// about. Its width has no control to live in, so it leaves as a media rule.
+	if (layer.exact) return true;
 
 	const map = MAPS[widgetType || 'container'] || {};
 	const props = layer.props;

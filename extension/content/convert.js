@@ -173,11 +173,25 @@ function settle(target, quiet = 1200, cap = 10000) {
 	 * right at one width beats no section at all.
 	 */
 	async function measureBreakpoints(ir, sel, breakpoints, id) {
+		// One frame per reading, torn down each time: `refineBand` asks for
+		// several while it looks for the width the source actually changes at.
+		const measure = async (width) => {
+			let frame;
+			try {
+				return await captureInFrame(width, sel, id, (f) => (frame = f));
+			} finally {
+				if (frame) frame.remove();
+			}
+		};
+
 		for (const bp of breakpoints.BREAKPOINTS) {
 			let frame;
 			try {
 				const narrow = await captureInFrame(bp.measureAt, sel, id, (f) => (frame = f));
-				if (narrow) breakpoints.mergeBreakpoint(ir, narrow, bp.appliesUpTo, bp.label);
+				if (narrow) {
+					breakpoints.mergeBreakpoint(ir, narrow, bp.appliesUpTo, bp.label);
+					await breakpoints.refineBand(ir, bp, narrow, measure);
+				}
 			} catch (error) {
 				ir.meta.breakpoint_notes = ir.meta.breakpoint_notes || [];
 				ir.meta.breakpoint_notes.push(`${bp.label}: not measured — ${error.message}`);
