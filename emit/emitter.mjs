@@ -1218,6 +1218,17 @@ function convertNode(node, ir, report, cssRules, options) {
 			? { id: asset.local_id, url: asset.src }
 			: { url: asset?.src || '', id: '' };
 		if (node.content?.alt) settings.image_alt = node.content.alt;
+
+		// A percentage height resolves against the nearest ancestor with a
+		// definite one. The source's image was a child of the box it filled;
+		// after conversion two wrappers stand between them, both `height: auto`,
+		// so `height: 100%` quietly becomes `auto` and the photo reverts to its
+		// natural proportions. Give the wrappers the height to resolve against.
+		const own = node.layers.find((l) => l.state === 'base' && l.target === 'self' && !l.media);
+		if (String(own?.props?.height || '').trim().endsWith('%')) {
+			push(cssRules, `.${cls}.${cls},\n.${cls}.${cls} > .elementor-widget-container {\n\theight: 100%;\n}`);
+			report.css += 2;
+		}
 	} else if (widgetType === 'button') {
 		settings.text = node.content?.text || '';
 		if (node.content?.href) settings.link = { url: node.content.href, is_external: node.content.target === '_blank' };

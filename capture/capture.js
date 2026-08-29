@@ -849,11 +849,18 @@ export function capture(rootEl, options = {}) {
 		// sits in a widget wrapper that has none — so `height: 100%` silently
 		// becomes `auto` and the image reverts to its natural proportions. The
 		// height it was drawn at is the thing worth keeping.
+		// A percentage is the exception to that exception. Pinned to the pixels
+		// it happened to measure at, an image that fills its section is right at
+		// one width and wrong at every other — at 768 it stayed 325px tall in a
+		// 353px section and the photo came out cropped. The percentage is kept,
+		// and the emitter gives the wrapper chain a height for it to resolve
+		// against.
 		const isImage = el.tagName.toLowerCase() === 'img';
 		for (const [prop, entry] of written) {
 			if (!entry.value) continue;
 			if (rootExtras.includes(prop)) continue;
-			if (isImage && (prop === 'width' || prop === 'height')) continue;
+			if (isImage && (prop === 'width' || prop === 'height')
+				&& !String(entry.value).trim().endsWith('%')) continue;
 			props[prop] = entry.value;
 		}
 
