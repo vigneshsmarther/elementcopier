@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch();
-const p = await b.newPage({ viewport:{width:1280,height:1000} });
+const p = await b.newPage({ viewport:{width:Number(process.env.W)||1280,height:1000} });
 await p.goto(process.argv[2], { waitUntil:'domcontentloaded', timeout:90000 });
 await p.waitForTimeout(5000);
 console.log(await p.evaluate(([sel, props]) => {

@@ -166,21 +166,48 @@ function baseLayers(ir) {
 	);
 }
 
-/** Do two renderings disagree about anything the source stated? */
+/**
+ * Do two renderings disagree about anything the source stated?
+ *
+ * A length differs between two widths for two quite different reasons, and
+ * only one of them is a breakpoint. A fluid box simply scales: read at 1024
+ * and again at 768 it comes back at three quarters of the size, and that is
+ * the same design, not a new one. A box the source re-states at a breakpoint
+ * does not scale — it steps, and the value that arrives is nothing like the
+ * one the ratio predicts.
+ *
+ * Ignoring every length missed those steps, and half this kit's tablet layout
+ * with them: a text column that the source widens at 768 stayed at the share
+ * it had at 1024, so its text wrapped twice as often and the section came out
+ * near enough double its height.
+ */
 function readingsDiffer(a, b) {
 	const x = baseLayers(a);
 	const y = baseLayers(b);
 	if (x.length !== y.length) return true;
+
+	const ratio = (b.meta?.viewport?.width || 0) / (a.meta?.viewport?.width || 1);
 
 	for (let i = 0; i < x.length; i++) {
 		if (!x[i] || !y[i]) continue;
 		const names = new Set([...(x[i].authored || []), ...(y[i].authored || [])]);
 		for (const prop of names) {
 			if (MEASURED_ONLY.test(prop)) continue;
-			// A length differs at every width by definition; what marks a real
-			// step is a keyword or a track list changing shape.
-			if (/^-?[\d.]+(px|%|em|rem)?$/.test(String(x[i].props[prop] ?? ''))) continue;
-			if (x[i].props[prop] !== y[i].props[prop]) return true;
+			const wide = String(x[i].props[prop] ?? '');
+			const narrow = String(y[i].props[prop] ?? '');
+			if (wide === narrow) continue;
+
+			const px = /^(-?[\d.]+)px$/;
+			if (ratio > 0 && px.test(wide) && px.test(narrow)) {
+				// Scaling with the viewport is the same design at another size.
+				const expected = parseFloat(px.exec(wide)[1]) * ratio;
+				const actual = parseFloat(px.exec(narrow)[1]);
+				if (Math.abs(actual - expected) <= Math.max(2, Math.abs(expected) * 0.05)) continue;
+				// A length that holds its pixels is fixed, not stepped.
+				if (Math.abs(actual - parseFloat(px.exec(wide)[1])) <= 1) continue;
+			}
+
+			return true;
 		}
 	}
 	return false;

@@ -1515,8 +1515,23 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 	// shifts the box, and the positive one pushes it over its parent's edge
 	// instead of shrinking it. Both need the width saying out loud.
 	if (!widgetType && centredBoxes.has(node.id)) {
-		push(cssRules, rule(`.${cls}.${cls}`, ['margin-left', 'margin-right'],
-			{ 'margin-left': 'auto', 'margin-right': 'auto' }));
+		// Auto margins alone make a flex item shrink to its content, which is
+		// not what a centred section does — it fills the space its cap allows
+		// and centres what is left over. Without the width the container came
+		// out 628px wide inside a 768px screen with 70px of air either side,
+		// exactly the gaps it had at 1280. The cap is what limits it, so this
+		// is only safe where the source states one.
+		const centring = { 'margin-left': 'auto', 'margin-right': 'auto' };
+		const names = ['margin-left', 'margin-right'];
+		if (authored.has('max-width')) {
+			// And the cap has to come with it. Elementor keeps a container's cap
+			// in its width control, so a bare `width: 100%` here overrode the
+			// cap rather than working under it, and the box filled the screen.
+			centring.width = '100%';
+			centring['max-width'] = props['max-width'];
+			names.push('width', 'max-width');
+		}
+		push(cssRules, rule(`.${cls}.${cls}`, names, centring));
 	}
 
 	if (!widgetType && !authored.has('width') && marginSizes.has(node.id)) {

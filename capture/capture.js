@@ -853,6 +853,17 @@ export function capture(rootEl, options = {}) {
 	function percentageHolds(el, prop, value) {
 		const text = String(value).trim();
 		if (!text.endsWith('%')) return true;
+
+		// An image is its own answer. If it was drawn at its natural
+		// proportions then `height: 100%` resolved to `auto` — the ancestor it
+		// named had no definite height of its own — and forcing the percentage
+		// to work stretches a photo the source never stretched.
+		if (prop === 'height' && el.tagName.toLowerCase() === 'img' && el.naturalWidth) {
+			const box = el.getBoundingClientRect();
+			const natural = (box.width * el.naturalHeight) / el.naturalWidth;
+			if (Math.abs(natural - box.height) <= 1) return false;
+		}
+
 		const holder = el.offsetParent;
 		if (!holder) return true;
 		const against = prop === 'width' ? holder.clientWidth : holder.clientHeight;
@@ -932,7 +943,8 @@ export function capture(rootEl, options = {}) {
 			if (!entry.value) continue;
 			if (rootExtras.includes(prop)) continue;
 			if (isImage && (prop === 'width' || prop === 'height')
-				&& !String(entry.value).trim().endsWith('%')) continue;
+				&& (!String(entry.value).trim().endsWith('%')
+					|| !percentageHolds(el, prop, entry.value))) continue;
 			// A percentage on an out-of-flow box is measured against whichever
 			// ancestor positions it, and that ancestor need not survive the
 			// conversion — Elementor rebuilds the tree and positions containers
