@@ -808,8 +808,11 @@ export function capture(rootEl, options = {}) {
 					// `auto` says nothing about size — it defers to something
 					// else. There the used value is the informative one, and
 					// taking the authored word instead loses the height an
-					// image was actually drawn at.
-					if (/^(auto|initial|inherit|unset)$/.test(String(props[prop]).trim())) continue;
+					// image was actually drawn at. On a margin it is the
+					// opposite: `auto` is the whole instruction, and the used
+					// value is one width's worth of leftover space.
+					if (!prop.startsWith('margin')
+						&& /^(auto|initial|inherit|unset)$/.test(String(props[prop]).trim())) continue;
 					const held = written.get(prop);
 					if (!held || cmpCascade(held.rank, rank) <= 0) {
 						written.set(prop, { value: props[prop], rank });
@@ -955,6 +958,12 @@ export function capture(rootEl, options = {}) {
 			// out 1140 wide, painted over the cards beside it.
 			if (positioned(el) && (prop === 'width' || prop === 'height')
 				&& !percentageHolds(el, prop, entry.value)) continue;
+			// On a margin only one authored word is worth more than the
+			// measurement, and that is `auto`. Anything else the source wrote
+			// may be a `calc()` of variables nothing downstream can measure —
+			// Bootstrap's gutter is `calc(var(--bs-gutter-x)/ -2)` — and taking
+			// it literally lost the -12px pull-back that makes the row line up.
+			if (prop.startsWith('margin') && String(entry.value).trim() !== 'auto') continue;
 			props[prop] = entry.value;
 		}
 
@@ -1162,6 +1171,17 @@ export function capture(rootEl, options = {}) {
 		// back as the pixels it resolved to, which pins it to the width it was
 		// captured at and stops it being a half-column at any other.
 		'width', 'height', 'max-width', 'min-width', 'flex-basis',
+		// And margins, for a subtler version of the same thing. `margin: 0 auto`
+		// reports the space it happened to take — 130px either side of a row at
+		// 1280 — and written down as a real margin those 130px stay on a 375px
+		// screen, leaving 75px for two cards. The word `auto` is what centres
+		// the box at every width; the pixels only describe one of them.
+		// Only the horizontal ones. A vertical `auto` margin is rare in a
+		// source and ruinous in an Elementor container, which is a flex column:
+		// there it eats the free space and pushed a paragraph 400px below its
+		// heading. Sideways is where the centring lives.
+		'margin-left', 'margin-right',
+		'margin-inline-start', 'margin-inline-end',
 	];
 
 	/**

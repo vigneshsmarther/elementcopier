@@ -1494,7 +1494,16 @@ function applyLayer(node, layer, widgetType, settings, cls, report, cssRules) {
 	for (const c of composite) {
 		const spec = map[c.key] || UNIVERSAL[c.key];
 		if (!spec) continue;
-		if (!c.sides.some((s) => authored.has(s))) continue;
+		// A dimensions control holds four values and is built from four
+		// longhands, so firing it when one of them was stated writes the other
+		// three down as though they had been: a row that states only
+		// `max-width: 860px` was handed the 130px of leftover space either side
+		// as a real margin, and kept it on a 375px screen. But demanding all
+		// four is too strict — a heading that states only its bottom margin
+		// would lose the control, and the fallback sheet loses in turn to
+		// Elementor's own `margin-block-end: 0`. A side nobody stated and that
+		// measures zero contributes nothing either way.
+		if (!c.sides.every((side) => authored.has(side) || parseFloat(props[side]) === 0)) continue;
 
 		// A dimensions control holds numbers only. `margin: 0 auto` — the way a
 		// section is centred — would be written as zeros, which both loses the
@@ -1683,7 +1692,7 @@ function applyResponsive(layer, widgetType, settings, report, baseProps = {}) {
 		['border-radius', cornerNames(), () => radiusDimensions(whole)],
 	]) {
 		const spec = map[key] || UNIVERSAL[key];
-		if (!spec || !sides.some((s) => authoredHere.has(s))) continue;
+		if (!spec || !sides.every((side) => authoredHere.has(side) || parseFloat(whole[side]) === 0)) continue;
 		// `margin: 0 auto` centres a box; written as zeros it does neither.
 		if (sides.some((s) => String(props[s]).trim() === 'auto')) continue;
 		const value = build();
@@ -2105,7 +2114,14 @@ function planMarginSizing(root, centred) {
 			const own = base(child);
 			if (!own) continue;
 
-			const net = px(own.props['margin-left']) + px(own.props['margin-right']);
+			// Only margins the source stated, and never an `auto` one: its used
+			// value is the leftover space at one width, and subtracting that
+			// from every other width left a 335px row 75px wide.
+			const stated = (name) => ((own.authored || []).includes(name) ? own.props[name] : '');
+			const auto = ['margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end']
+				.some((name) => String(own.props[name] || '').trim() === 'auto');
+			if (auto) continue;
+			const net = px(stated('margin-left')) + px(stated('margin-right'));
 			const left = parentBox.x + px(parentBase.props['padding-left']);
 			const right = parentBox.x + parentBox.w - px(parentBase.props['padding-right']);
 			const inner = right - left;
@@ -2117,7 +2133,14 @@ function planMarginSizing(root, centred) {
 			// is what keeps it centred at every other width.
 			const gapLeft = Math.round(child.geometry.x - left);
 			const gapRight = Math.round(right - (child.geometry.x + child.geometry.w));
-			if (net === 0 && gapLeft > 1 && Math.abs(gapLeft - gapRight) <= 1) {
+			// And only where something limits the width. Auto margins centre what
+			// is left over after a cap; with no cap they make a flex item shrink
+			// to its content instead, and a card row 335px wide collapsed to the
+			// 75px its text needed. A box with no cap that happens to sit in the
+			// middle was centred by something else — its parent's alignment —
+			// which travels on its own.
+			const caps = (own.authored || []).includes('max-width');
+			if (net === 0 && caps && gapLeft > 1 && Math.abs(gapLeft - gapRight) <= 1) {
 				centred.add(child.id);
 				continue;
 			}

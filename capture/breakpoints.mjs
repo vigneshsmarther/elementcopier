@@ -42,7 +42,7 @@ function flatten(node, out = []) {
 	return out;
 }
 
-export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false) {
+export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false, appliesFrom = 0) {
 	const notes = (wide.meta.breakpoint_notes = wide.meta.breakpoint_notes || []);
 	const a = flatten(wide.root);
 	const b = flatten(narrow.root);
@@ -141,7 +141,7 @@ export function mergeBreakpoint(wide, narrow, appliesUpTo, label, exact = false)
 			state: 'base',
 			trigger: null,
 			target: 'self',
-			media: { max_width: appliesUpTo },
+			media: appliesFrom ? { min_width: appliesFrom, max_width: appliesUpTo } : { max_width: appliesUpTo },
 			// An exact layer names a width that is nobody's breakpoint, so it
 			// must leave as a media rule rather than an Elementor control.
 			exact,
@@ -243,6 +243,10 @@ export async function refineBand(ir, bp, topReading, measure) {
 		else hi = mid;
 	}
 
-	mergeBreakpoint(ir, atFloor, lo, `${bp.label} floor`, true);
+	// Bounded below as well as above. This layer describes one stretch of one
+	// band; the next breakpoint down has its own measurements and must not be
+	// overruled by these. Unbounded, a `max-width: 93.75%` measured for
+	// 768-to-991 went on capping a 375px screen.
+	mergeBreakpoint(ir, atFloor, lo, `${bp.label} floor`, true, bp.floor);
 	notes.push(`${bp.label}: the source changes again at ${lo + 1}px, measured at ${bp.floor}`);
 }
