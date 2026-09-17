@@ -58,6 +58,12 @@ const HEADING = {
 	'text-transform': { control: 'typography_text_transform', shape: STR, group: 'typography' },
 };
 
+// The text editor shares the heading's typography group but not its colour.
+// Its control is `text_color`; written as the heading's `title_color` the value
+// is stored without complaint and never rendered, so white body text on a
+// black card came out in the theme's dark grey and could not be read.
+const TEXT_EDITOR = { ...HEADING, 'color': { control: 'text_color', shape: HEX } };
+
 const IMAGE = {
 	'width': { control: 'width', shape: SLIDER },
 	'height': { control: 'height', shape: SLIDER },
@@ -102,7 +108,7 @@ const MAPS = {
 	heading: HEADING,
 	image: IMAGE,
 	button: BUTTON,
-	'text-editor': HEADING,
+	'text-editor': TEXT_EDITOR,
 };
 
 /**
@@ -715,6 +721,15 @@ export function emit(ir, options = {}) {
 	report.collapsed = removed + emptied;
 	collapseMargins(root, report);
 
+	// Each node's parent width, for decisions that depend on whether a child
+	// filled the space it was given.
+	(function stamp(node) {
+		for (const child of node.children || []) {
+			child.__parentWidth = node.geometry?.w;
+			stamp(child);
+		}
+	})(root);
+
 	// Ancestor-triggered hover: the controls live on the ancestor, the marker
 	// class on the child, so both ends must be known before either is written.
 	descendantPlan = bridgeEnabled ? planDescendantHovers(root, report) : new Map();
@@ -1114,7 +1129,13 @@ function widgetFor(node) {
 		case 'media': return 'image';
 		case 'link': return looksLikeButton(node) ? 'button' : 'heading';
 		case 'icon': return 'icon';
-		case 'list': return isIconList(node) ? 'icon-list' : 'text-editor';
+		// A list is only text when its items are. A navigation list whose items
+		// are styled links — each a box with its own padding and background —
+		// sent to a text editor loses every item, because a widget takes no
+		// children. Kept as a container, each item keeps its styling.
+		case 'list':
+			if ( isIconList( node ) ) return 'icon-list';
+			return ( node.children || [] ).every( ( child ) => child.role === 'text' ) ? 'text-editor' : null;
 		default: return null; // box / component -> container
 	}
 }
@@ -1333,6 +1354,21 @@ function convertNode(node, ir, report, cssRules, options) {
 			? { id: asset.local_id, url: asset.src }
 			: { url: asset?.src || '', id: '' };
 		if (node.content?.alt) settings.image_alt = node.content.alt;
+
+		// Elementor's image widget serves the "large" rendition unless told
+		// otherwise, which WordPress caps well below a full-width banner. The
+		// source served the file itself; a 1280px hero came out 800px wide and
+		// boxed in the middle of the page.
+		settings.image_size = 'full';
+
+		// An image that spanned its container was sized by that container, not
+		// by its own pixels. Without saying so it renders at its natural width
+		// and stops short of the edge.
+		const box = node.geometry;
+		const frame = node.__parentWidth;
+		if (box && frame && Math.abs(box.w - frame) <= 2) {
+			settings.width = { unit: '%', size: 100, sizes: [] };
+		}
 
 		// A percentage height resolves against the nearest ancestor with a
 		// definite one. The source's image was a child of the box it filled;
@@ -2005,7 +2041,15 @@ function rule(selector, names, props, isContainer = false) {
 	// parked at `bottom: -100%` grows to its content instead, ends up taller
 	// than the card, and the surplus stays visible at rest.
 	const outOfFlow = /absolute|fixed/.test(String(props.position || ''));
-	if (isContainer && !clips && !outOfFlow) names = names.filter((p) => !CONTAINER_SIZE_DENY.has(p));
+	// A percentage is not a measurement. The denylist exists to stop the pixels
+	// a container happened to occupy being pinned onto it; `height: 100%` is
+	// the author saying "fill the parent", and on a box whose children are all
+	// absolutely positioned it is the only thing giving it any height. The inner
+	// wrapper of a flip card lost it and collapsed to nothing, and both faces
+	// with it.
+	if (isContainer && !clips && !outOfFlow) {
+		names = names.filter((p) => !CONTAINER_SIZE_DENY.has(p) || /%\s*$/.test(String(props[p])));
+	}
 	names = elide(names, props);
 	if (!names.length) return null;
 	const body = names.map((p) => `\t${p}: ${props[p]};`).join('\n');
